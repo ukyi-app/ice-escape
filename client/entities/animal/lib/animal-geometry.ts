@@ -96,8 +96,8 @@ export function releaseShapes() {
     shared.dispose();
 }
 
-// 붐비는 경기에 쓰는 가벼운 도형을 미리 빚는 일의 목록
-export const shapeJobs = (): (() => void)[] => [
-  ...ANIMAL_NAMES.map((_, i) => () => void animalGeometry(i, 'light')),
-  ...SLED_NAMES.map((_, i) => () => void sledGeometry(i, 'light')),
+// 도형을 미리 빚는 일의 목록
+export const shapeJobs = (detail: Detail): (() => void)[] => [
+  ...ANIMAL_NAMES.map((_, i) => () => void animalGeometry(i, detail)),
+  ...SLED_NAMES.map((_, i) => () => void sledGeometry(i, detail)),
 ];

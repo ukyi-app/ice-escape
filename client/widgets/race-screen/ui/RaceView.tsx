@@ -24,6 +24,8 @@ import { ViewButton } from './ViewButton';
 import { Vignette } from './Vignette';
 
 const RATIO = { host: 2, phone: 1.75, soft: 1.25, min: 0.75 };
+// 큰 화면을 레티나 그대로 그리면 프레임이 밀린다. 도중에 해상도를 낮추면 그 순간 멈칫하므로 처음부터 이만큼만 그린다(px).
+const MOST_PIXELS = 5e6;
 const CAMERA = { fov: 48, near: 0.3, far: 1200 };
 const RENDERER = {
   antialias: true,
@@ -36,6 +38,11 @@ const WAITING = localPlan(
   SEATS,
   6,
 );
+
+const onResize = (changed: () => void) => {
+  addEventListener('resize', changed);
+  return () => removeEventListener('resize', changed);
+};
 
 export interface RaceViewProps {
   plan: RacePlan | null;
@@ -56,8 +63,10 @@ export default function RaceView({ plan, onQuit, onBack, onRematch, onReplay }: 
   const finished = useSyncExternalStore(run.hud.subscribe, () => run.hud.get().finished);
   const { phone, me, live } = run.plan;
   const racing = me >= 0;
-  const [ratio, setRatio] = useState(() => Math.min(devicePixelRatio, phone ? RATIO.phone : RATIO.host));
-  const soften = useCallback(() => setRatio((r) => (r > RATIO.soft ? RATIO.soft : Math.min(r, RATIO.min))), []);
+  const [sharpest, setSharpest] = useState<number>(phone ? RATIO.phone : RATIO.host);
+  const area = useSyncExternalStore(onResize, () => innerWidth * innerHeight);
+  const ratio = Math.min(devicePixelRatio, sharpest, Math.sqrt(MOST_PIXELS / area));
+  const soften = useCallback(() => setSharpest(ratio > RATIO.soft ? RATIO.soft : RATIO.min), [ratio]);
   useEffect(() => () => setScene(null), []);
   return (
     <>

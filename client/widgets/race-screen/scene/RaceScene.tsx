@@ -31,17 +31,21 @@ export function RaceScene({ run, tags, cheers, onSlow }: Props) {
   const placeTags = useMemo(() => createTagPlacer(run, stage), [run, stage]);
   const placeCheers = useMemo(() => createCheerPlacer(run, stage), [run, stage]);
   const { gl, scene, camera } = useThree();
-  useLayoutEffect(
-    () => stage.warmUp(camera as THREE.PerspectiveCamera, () => gl.render(scene, camera)),
-    [stage, gl, scene, camera],
-  );
-  useEffect(() => stage.dispose, [stage]);
   const idle = run.phase() === 'idle';
+  useLayoutEffect(() => {
+    // 기다리는 장면에는 구조선도 효과도 나오지 않는다. 여기서 준비하면 그만큼 첫 그림만 늦어진다.
+    if (idle) return;
+    stage.warmUp(camera as THREE.PerspectiveCamera, () => gl.render(scene, camera));
+    // 결과 화면의 사진기를 켜는 동안에도 멈칫한다. 장면이 바뀌는 순간에 함께 해 두면 보이지 않는다.
+    void openStudio();
+  }, [idle, stage, gl, scene, camera]);
+  useEffect(() => stage.dispose, [stage]);
   const [settled, setSettled] = useState(false);
   // 한 가지만 해도 한두 프레임이 밀리므로, 첫 장면이 다 펼쳐진 뒤에 시작한다.
   useEffect(() => {
-    if (settled) return whenIdle([() => void openStudio(), ...(idle ? shapeJobs() : [])]);
-  }, [settled, idle]);
+    // 기다리는 동안 경기에 쓸 셰이더와 도형을 만들어 두면 경기가 바로 열린다.
+    if (idle && settled) return whenIdle([() => void gl.compile(scene, camera), ...shapeJobs('light')]);
+  }, [settled, idle, gl, scene, camera]);
   const posed = useRef(false);
   useFrame(({ gl: { domElement } }, delta) => {
     const dt = Math.min(delta, MAX_DT);

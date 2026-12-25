@@ -6,7 +6,7 @@ import { createBursts } from './burst';
 import { createCameraDirector, crowd, type Shot } from './camera-director';
 import { createEffects } from './effects';
 import { createMarkers } from './markers';
-import { clamp01, damp, STEADY_DT } from './math';
+import { clamp01, damp } from './math';
 import { arrivedAt, createRunnerPlacer } from './place-runners';
 import { createThingPlacer } from './place-things';
 
@@ -14,7 +14,7 @@ const SHORE = 1.5; // 갈 수 있는 길 바깥으로 남는 얼음의 폭(m)
 const NO_CUT = -1e4; // 얼음 셰이더가 탈락선을 그리지 않는 값
 const ENDLESS = 1e5; // 얼음 셰이더가 길 끝을 잘라 내지 않는 값
 const SETTLE = 1.1; // 종이 울린 뒤 다음 탈락선을 그리기까지(초)
-const RISE = { from: 0.3, time: 1.7 }; // 첫 장면이 열린 뒤 얼음이 떠오르기 시작하는 때와 다 떠오르기까지(초)
+const RISE = { from: 0.05, time: 1.1 }; // 첫 장면이 열린 뒤 얼음이 떠오르기 시작하는 때와 다 떠오르기까지(초)
 const SHIP = { gap: 17, from: 120, time: 4.5 }; // 비워 둔 얼음 끝에서 배 가운데까지의 거리(m), 다가오는 거리(m)와 시간(초)
 
 export interface Stage {
@@ -128,7 +128,7 @@ export function createStage(run: RaceRun, shadow: number): Stage {
     settled: () => runners.every((r) => opened >= arrivedAt(r)),
     frame(camera, dt, height) {
       clock += dt;
-      opened += Math.min(dt, STEADY_DT);
+      opened += dt;
       const jumped = cuts !== run.cuts;
       if (jumped) recut();
       const { sim, placeRunners, placeThings, burst, director } = crew;

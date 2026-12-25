@@ -11,9 +11,27 @@
          그동안 빈 화면으로 보이지 않게, 받을 것 없이 그릴 수 있는 하늘과 바다를 깔아 둔다. -->
     <style>
       html {
-        --scenery: linear-gradient(#4f9bd6, #7db7dc 28%, #f0b089 46%, #2f7ba3 46.2%, #0c4a70);
+        /* 3D 첫 장면의 수평선 높이와 색. 어긋나면 3D 로 바뀌는 동안 수평선이 두 줄로 보인다. */
+        --zenith: #5fa7d7;
+        --horizon: 27.2%;
+        --scenery: linear-gradient(
+          var(--zenith),
+          #6ab2dc calc(var(--horizon) - 14%),
+          #a5b4c9 calc(var(--horizon) - 9%),
+          #eeb18a calc(var(--horizon) - 1%) var(--horizon),
+          #5a8fb8 calc(var(--horizon) + 0.3%),
+          #2a73a1 calc(var(--horizon) + 9%),
+          #0d5c8c calc(var(--horizon) + 22%),
+          #004a68
+        );
         height: 100%;
         background: var(--scenery);
+      }
+      @media (max-aspect-ratio: 1) {
+        html {
+          --zenith: #3f8bc7;
+          --horizon: 34.3%;
+        }
       }
       #root[data-veiled] {
         visibility: hidden;

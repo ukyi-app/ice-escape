@@ -16,7 +16,7 @@ const BOUNCE = { time: 0.45, high: 0.3 }; // 내려앉은 썰매가 한 번 튀�
 const FALL = 22; // 공중에서 빠진 사람이 떨어지는 가속도(m/s²)
 const PLUNGE = 0.45; // 발밑이 꺼진 사람이 물에 잠기기까지 걸리는 가장 짧은 시간(초)
 const THROW = 0.16; // 갈고리가 앞사람에게 닿기까지(초)
-const ARRIVE = { from: 1.3, each: 0.05, time: 1.15, back: 42 }; // 첫 장면에서 뒤쪽 back m 부터 미끄러져 와 앞줄부터 서는 박자(초)
+const ARRIVE = { from: 0.5, each: 0.035, time: 1, back: 42 }; // 첫 장면에서 뒤쪽 back m 부터 미끄러져 와 앞줄부터 서는 박자(초)
 const BOARDING = { wait: 0.6, each: 0.22, time: 0.9 }; // 구조선에 차례로 올라타는 박자(초)
 
 export interface Frame {

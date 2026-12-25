@@ -26,4 +26,4 @@ requestAnimationFrame(() =>
   }),
 );
 await shown.promise;
-await liftVeil(root);
+liftVeil(root);
