@@ -46,7 +46,7 @@ export interface RaceRun {
   // 화면에 그릴 시각과, 직전 스텝에서 지금 스텝까지 얼마나 왔는지(0~1)
   now: () => { t: number; blend: number };
   view: () => View;
-  // 다음 시점으로 넘긴다. 참가자 폰에서는 내 동물을 따라가는 시점도 차례에 든다.
+  // 다음 시점으로 넘긴다. 달리는 사람에게는 내 동물을 따라가는 시점도 차례에 든다.
   turnView: () => void;
   // 다시 보기에서 처음부터 at 초 지난 데로 옮겨 간다.
   seek: (at: number) => void;
@@ -177,7 +177,7 @@ export function createRaceRun(plan: RacePlan, idle: boolean): RaceRun {
         if (sim.over && !wasOver) commentary.crown();
       }
       // 결과 창에서 다시 보기를 누를 때 기다리지 않게 미리 읽어 둔다.
-      if (sim.over && !wasOver && me < 0) whenIdle([() => readSome(tape)]);
+      if (sim.over && !wasOver && !plan.phone) whenIdle([() => readSome(tape)]);
 
       sinceHud += dt;
       const finished = sim.over && sim.t - sim.endedAt > RESULT_DELAY;

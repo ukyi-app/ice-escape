@@ -17,6 +17,10 @@
   white-space: nowrap;
   transition: background 0.15s;
 }
+/* 아래에 다시 보기 막대와 진행 단추가 있으면 그 위로 올린다. */
+.raised {
+  bottom: 164px;
+}
 .mine strong {
   font: 400 44px/1 var(--poster);
   font-variant-numeric: tabular-nums;

@@ -1,10 +1,13 @@
-import type { RoomPlayer } from '@core/room-protocol';
+import type { Look } from '@core/animals';
+import type { RoomPlayer, RoomRace } from '@core/room-protocol';
 import { type RacePlan, roomPlan } from '@/entities/race';
 import {
   backToLobby,
   closeRoom,
   createRoom,
+  joinRoom,
   kickPlayer,
+  leaveRoom,
   type LinkState,
   RoomError,
   type RoomLink,
@@ -18,6 +21,8 @@ import { type Invite, inviteTo } from './invite';
 
 // 탭마다 따로 남는 sessionStorage 에 방 열쇠를 두어, 새로고침한 탭만 같은 방을 이어서 진행한다.
 const STORAGE_KEY = 'ice-escape:host';
+// 함께 달리는 진행자의 자리
+const SEAT_KEY = 'ice-escape:host-seat';
 const REOPENING = '방을 다시 여는 중…';
 const NO_ROOM = '방이 닫혔어요. 명단으로 돌아갔다가 다시 만들어 주세요.';
 
@@ -32,6 +37,21 @@ function readSaved(): RoomKey | null {
   return { code: saved.code, key: saved.key };
 }
 
+interface Seat {
+  id: number;
+  token: string;
+}
+
+function readSeat(code: string): Seat | null {
+  const saved = readJson(sessionStorage, SEAT_KEY) as Partial<Seat & { code: string }> | null;
+  if (saved?.code !== code || typeof saved.id !== 'number' || typeof saved.token !== 'string') return null;
+  return { id: saved.id, token: saved.token };
+}
+
+export interface JoinEntry extends Look {
+  nick: string;
+}
+
 export interface HostState {
   // 참가자 모드 창이 떠 있는가
   open: boolean;
@@ -41,6 +61,12 @@ export interface HostState {
   players: RoomPlayer[];
   note: string;
   plan: RacePlan | null;
+  // 진행자가 참가했으면 그 자리 번호, 아니면 null
+  mine: number | null;
+  // 자리에 앉거나 비우는 요청이 오가는 중
+  seating: boolean;
+  // 참가 창에 보여 줄 거절 이유
+  seatNote: string;
 }
 
 export interface HostSession {
@@ -57,6 +83,9 @@ export interface HostSession {
   // 이 화면에서만 경기를 접고 이유를 보여 준다.
   dropRace: (note: string) => void;
   kick: (id: number) => Promise<void>;
+  // 진행자가 참가자로도 들어가고, 다시 빠진다.
+  join: (entry: JoinEntry) => Promise<void>;
+  quit: () => Promise<void>;
 }
 
 export function createHostSession(): HostSession {
@@ -68,19 +97,40 @@ export function createHostSession(): HostSession {
     players: [],
     note: '',
     plan: null,
+    mine: null,
+    seating: false,
+    seatNote: '',
   });
   let room: RoomKey | null = null;
   let link: RoomLink | null = null;
+  let seat: Seat | null = null;
+  // 진행 화면 연결과 따로 연다. 서버는 이 연결이 있어야 자리를 접속 중으로 보고 응원을 받는다.
+  let seatLink: RoomLink | null = null;
+  let racing: RoomRace | null = null;
   let seenRace = 0;
   // 방을 새로 열거나 떠날 때마다 오른다. 늦게 도착한 응답이 지금 화면의 것인지 가른다.
   let turn = 0;
 
-  const forget = () => sessionStorage.removeItem(STORAGE_KEY);
+  const forget = () => {
+    sessionStorage.removeItem(STORAGE_KEY);
+    sessionStorage.removeItem(SEAT_KEY);
+  };
   const save = (mine: RoomKey) => sessionStorage.setItem(STORAGE_KEY, JSON.stringify(mine));
 
   function begin(status: string): number {
     seenRace = 0;
-    state.set({ open: true, invite: null, status, players: [], note: '', plan: null });
+    racing = null;
+    state.set({
+      open: true,
+      invite: null,
+      status,
+      players: [],
+      note: '',
+      plan: null,
+      mine: null,
+      seating: false,
+      seatNote: '',
+    });
     return ++turn;
   }
 
@@ -88,6 +138,9 @@ export function createHostSession(): HostSession {
     turn++;
     link?.close();
     link = null;
+    seatLink?.close();
+    seatLink = null;
+    seat = null;
   }
 
   function leave() {
@@ -95,7 +148,47 @@ export function createHostSession(): HostSession {
     if (room) closeRoom(room.code, room.key).catch((error: unknown) => console.warn('방을 닫지 못했어요', error));
     room = null;
     forget();
-    state.patch({ open: false, plan: null });
+    state.patch({ open: false, plan: null, mine: null });
+  }
+
+  function planFor(race: RoomRace, screen: RoomLink): RacePlan {
+    const id = seat?.id;
+    const wire = {
+      now: screen.now,
+      cheer: (cheer: number) => seatLink?.cheer(cheer),
+      // 서버는 내 응원도 진행 화면에 돌려준다. 보낼 때 이미 띄웠으므로 거른다.
+      onCheer: (listener: Parameters<RoomLink['onCheer']>[0]) =>
+        screen.onCheer((heard) => {
+          if (heard.from !== id) listener(heard);
+        }),
+    };
+    return roomPlan(race, wire, id, false);
+  }
+
+  function unseat() {
+    if (!seat) return;
+    seatLink?.close();
+    seatLink = null;
+    seat = null;
+    sessionStorage.removeItem(SEAT_KEY);
+    state.patch({ mine: null });
+    // 경기 중에 자리가 없어졌으면 구경하는 화면으로 다시 만든다.
+    if (link && racing && state.get().plan) state.patch({ plan: planFor(racing, link) });
+  }
+
+  function sit(code: string, next: Seat) {
+    seat = next;
+    sessionStorage.setItem(SEAT_KEY, JSON.stringify({ code, ...next }));
+    state.patch({ mine: next.id });
+    seatLink = watchRoom(code, next.token, {
+      onLink(now) {
+        if (now === 'gone') unseat();
+      },
+      // 내보내도 연결은 남으므로 명단에서 확인한다.
+      onState({ players }) {
+        if (!players.some((p) => p.id === next.id)) unseat();
+      },
+    });
   }
 
   function run(mine: RoomKey, lan: readonly string[]) {
@@ -113,16 +206,19 @@ export function createHostSession(): HostSession {
         state.patch({ note: notes[now] });
       },
       onState({ players, race }) {
+        racing = race;
         state.patch({ players });
         if (race && race.id !== seenRace) {
           seenRace = race.id;
-          state.patch({ plan: roomPlan(race, watching) });
+          state.patch({ plan: planFor(race, watching) });
         } else if (!race && state.get().plan) {
           state.patch({ plan: null });
         }
       },
     });
     link = watching;
+    const kept = readSeat(mine.code);
+    if (kept) sit(mine.code, kept);
   }
 
   async function open() {
@@ -175,6 +271,45 @@ export function createHostSession(): HostSession {
     }
   }
 
+  // 자리 요청 하나를 보낸다. 거절되면 refused 로 이유를 넘긴다.
+  async function reseat(
+    request: (code: string) => Promise<() => void>,
+    refused: (reason: string) => void,
+  ): Promise<void> {
+    if (!room || state.get().seating) return;
+    const mine = turn;
+    state.patch({ seating: true, seatNote: '' });
+    try {
+      const apply = await request(room.code);
+      if (mine === turn) apply();
+    } catch (error) {
+      if (!(error instanceof RoomError)) throw error;
+      if (mine === turn) refused(error.message);
+    }
+    if (mine === turn) state.patch({ seating: false });
+  }
+
+  const join = (entry: JoinEntry) =>
+    reseat(
+      async (code) => {
+        const next = await joinRoom(code, entry);
+        return () => sit(code, next);
+      },
+      (seatNote) => state.patch({ seatNote }),
+    );
+
+  async function quit() {
+    if (!seat) return;
+    const { token } = seat;
+    await reseat(
+      async (code) => {
+        await leaveRoom(code, token);
+        return unseat;
+      },
+      (note) => state.patch({ note }),
+    );
+  }
+
   const setNote = (note: string) => state.patch({ note });
   const dropRace = (note: string) => state.patch({ plan: null, note });
 
@@ -189,5 +324,7 @@ export function createHostSession(): HostSession {
     startRace: (race) => tell(({ code, key }) => startRoomRace(code, key, race)),
     endRace: () => tell(({ code, key }) => backToLobby(code, key)),
     kick: (id) => tell(({ code, key }) => kickPlayer(code, key, id)),
+    join,
+    quit,
   };
 }

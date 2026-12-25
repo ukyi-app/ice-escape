@@ -20,7 +20,7 @@ export function Cheers({ run, ref }: { run: RaceRun; ref: RefObject<HTMLDivEleme
   );
 }
 
-// 참가자 폰에서 큰 화면으로 응원을 보낸다.
+// 달리는 사람이 큰 화면으로 응원을 보낸다.
 export function CheerBar({ run }: { run: RaceRun }) {
   return (
     <div className={css.bar} role="group" aria-label="응원 보내기">

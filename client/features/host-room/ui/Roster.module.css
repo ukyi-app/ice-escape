@@ -40,6 +40,12 @@
   border-radius: 9px;
   text-align: left;
 }
+.list button.mine {
+  --face: #ffd23d;
+  --shade: #ffad14;
+  --side: #c97a0a;
+  color: #412002;
+}
 /* 누르면 내보내는 단추라 가리킬 때 붉어진다. */
 @media (hover: hover) and (pointer: fine) {
   .list button:hover {

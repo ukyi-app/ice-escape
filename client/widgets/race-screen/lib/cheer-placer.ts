@@ -9,7 +9,7 @@ const TAG = 34; // 이름표를 가리지 않게 더 띄우는 높이(px)
 const RANGE = 75; // 이보다 멀면 누구인지 알아볼 수 없다(m).
 const RISE = { head: 70, crowd: 150 }; // 떠오르는 높이(px)
 const POP = 0.16; // 튀어나오는 시간(초)
-const SHORE = { host: 0.8, phone: 0.66 }; // 관중석 응원이 떠오르기 시작하는 높이(화면의 비율)
+const SHORE = { watching: 0.8, racing: 0.66 }; // 관중석 응원이 떠오르기 시작하는 높이(화면의 비율)
 
 interface Perch {
   cheer: Cheer;
@@ -24,7 +24,7 @@ export function createCheerPlacer(run: RaceRun, stage: Stage) {
   const at = new THREE.Vector3();
   const big = Number(getComputedStyle(document.documentElement).getPropertyValue('--big')) || 1;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const shore = plan.me >= 0 ? SHORE.phone : SHORE.host;
+  const shore = plan.me >= 0 ? SHORE.racing : SHORE.watching; // 달리면 아래에 내 상태와 응원 단추가 놓인다.
   const perches: (Perch | undefined)[] = [];
 
   function headOf(racer: number, camera: THREE.Camera): THREE.Vector3 | null {

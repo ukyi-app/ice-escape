@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: var(--deep);
+  background: var(--scenery);
 }
 .stage {
   position: absolute;
@@ -43,6 +43,15 @@
   display: flex;
   gap: 6px;
 }
+/* 함께 달리는 진행자의 응원 단추. 오른쪽 아래의 진행 단추를 피해 가운데에 둔다. */
+.cheering {
+  zoom: var(--big);
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
 .replay .bar {
   bottom: 98px;
 }
@@ -60,7 +69,19 @@
     filter: opacity(0.55);
   }
 }
+/* 좁으면 진행 단추와 한 줄에 서지 못해 그 위에 올린다. 왼쪽 아래의 지도를 피해 오른쪽에 붙인다. */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .cheering {
+    right: 16px;
+    bottom: 66px;
+    left: auto;
+    transform: none;
+  }
+}
 @media (max-width: 760px) {
+  .cheering {
+    bottom: 62px;
+  }
   .bar {
     left: 8px;
     right: 8px;

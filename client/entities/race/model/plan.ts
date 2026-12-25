@@ -23,8 +23,10 @@ export interface RacePlan {
   racers: Racer[];
   seed: number;
   seats: number;
-  // 참가자 폰이면 내 번호, 아니면 -1
+  // 이 화면의 사람이 달리면 몇 번째인지, 구경만 하면 -1
   me: number;
+  // 참가자 폰인가. 함께 달리는 진행 화면은 me 가 0 이상이어도 false 다.
+  phone: boolean;
   // 참가자 모드에서는 모든 기기가 서버 시각에 맞춰 같은 장면을 본다.
   live: (Wire & { startAt: number }) | null;
   // 이미 본 경기를 다시 보는 것이면, 멈추거나 원하는 데로 옮겨 가며 볼 수 있다.
@@ -50,6 +52,7 @@ export const localPlan = (names: readonly string[], seats: number, seed: number,
   seed,
   seats,
   me: -1,
+  phone: false,
   live: null,
   replay: false,
 });
@@ -62,12 +65,18 @@ export const replayOf = (plan: RacePlan): RacePlan => ({
   replay: true,
 });
 
-export const roomPlan = (race: RoomRace, { now, cheer, onCheer }: Wire, playerId?: number): RacePlan => ({
+export const roomPlan = (
+  race: RoomRace,
+  { now, cheer, onCheer }: Wire,
+  playerId?: number,
+  phone = playerId !== undefined,
+): RacePlan => ({
   id: 'room-' + race.id,
   racers: race.roster.map(({ nick, animal, sled, paint }) => ({ name: nick, animal, sled, paint })),
   seed: race.seed,
   seats: race.seats,
   me: race.roster.findIndex((p) => p.id === playerId),
+  phone,
   live: {
     startAt: race.startAt,
     now,

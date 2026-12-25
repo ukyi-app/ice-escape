@@ -26,7 +26,7 @@ export function SharedShapes() {
 }
 
 export function RaceScene({ run, tags, cheers, onSlow }: Props) {
-  const phone = run.plan.me >= 0;
+  const { phone } = run.plan;
   const stage = useMemo(() => createStage(run, phone ? SHADOW.phone : SHADOW.host), [run, phone]);
   const placeTags = useMemo(() => createTagPlacer(run, stage), [run, stage]);
   const placeCheers = useMemo(() => createCheerPlacer(run, stage), [run, stage]);

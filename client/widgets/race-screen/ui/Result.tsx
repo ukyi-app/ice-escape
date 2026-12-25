@@ -54,7 +54,9 @@ export function Result({ run, onBack, onRematch, onReplay }: Props) {
             ))}
           </ol>
         </details>
-        {!mine && <p className={css.seed}>시드 {seed} · 명단과 뽑을 인원이 같으면 이 시드로 같은 경기가 나와요</p>}
+        {!run.plan.phone && (
+          <p className={css.seed}>시드 {seed} · 명단과 뽑을 인원이 같으면 이 시드로 같은 경기가 나와요</p>
+        )}
         <div className={css.actions}>
           {onRematch ? (
             <>

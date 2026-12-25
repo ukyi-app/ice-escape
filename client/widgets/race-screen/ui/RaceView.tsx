@@ -53,7 +53,8 @@ export default function RaceView({ plan, onQuit, onBack, onRematch, onReplay }: 
   const cheers = useRef<HTMLDivElement>(null);
   // hud 전체를 구독하면 0.1초마다 3D 장면까지 다시 그린다.
   const finished = useSyncExternalStore(run.hud.subscribe, () => run.hud.get().finished);
-  const phone = run.plan.me >= 0;
+  const { phone, me, live } = run.plan;
+  const racing = me >= 0;
   const [ratio, setRatio] = useState(() => Math.min(devicePixelRatio, phone ? RATIO.phone : RATIO.host));
   const soften = useCallback(() => setRatio((r) => (r > RATIO.soft ? RATIO.soft : Math.min(r, RATIO.min))), []);
   useEffect(() => () => setScene(null), []);
@@ -72,11 +73,19 @@ export default function RaceView({ plan, onQuit, onBack, onRematch, onReplay }: 
           {!finished && (
             <>
               <Clock run={run} />
-              {phone ? <MyStatus run={run} /> : <Board run={run} />}
+              {!phone && <Board run={run} />}
+              {racing && <MyStatus run={run} raised={run.reel !== null} />}
               <NewsFeed run={run} />
               <MiniMap run={run} raised={run.reel !== null} />
               {onQuit ? (
-                <ControlBar run={run} onQuit={onQuit} />
+                <>
+                  <ControlBar run={run} onQuit={onQuit} />
+                  {racing && live && (
+                    <div className={css.cheering}>
+                      <CheerBar run={run} />
+                    </div>
+                  )}
+                </>
               ) : (
                 <div className={css.pad}>
                   <CheerBar run={run} />
