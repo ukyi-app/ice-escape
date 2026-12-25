@@ -1,10 +1,15 @@
 import { lazy, Suspense, useState } from 'react';
+import { entered } from '@/shared/lib/entrance';
 import { ErrorBoundary } from '@/shared/ui/error-boundary';
 import css from './RaceScreen.module.css';
 import type { RaceViewProps } from './RaceView';
 
 // 3D 코드는 따로 받는다. 첫 화면의 글과 단추가 그만큼 빨리 뜬다.
-const RaceView = lazy(() => import('./RaceView'));
+const RaceView = lazy(async () => {
+  // 3D 화면을 처음 만드는 동안은 다른 움직임이 끊긴다. 받아 두기만 하고 첫 화면이 다 떠오른 뒤에 그린다.
+  const [view] = await Promise.all([import('./RaceView'), entered]);
+  return view;
+});
 
 const FAILED = '이 기기에서 3D 화면을 열지 못했어요. 다른 브라우저로 열어 주세요.';
 

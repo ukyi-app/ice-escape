@@ -4,6 +4,7 @@ import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './styles/global.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { liftVeil } from '@/shared/lib/entrance';
 import { App } from './App';
 
 const FONT_WAIT = 1000; // 글꼴이 이보다 늦으면 기다리지 않고 보여 준다(ms).
@@ -15,7 +16,7 @@ createRoot(root).render(
   </StrictMode>,
 );
 
-// index.html 이 감춰 둔 화면을 연다. 브라우저는 글자를 배치한 뒤에야 필요한 글꼴을 받기 시작하므로,
+// index.html 이 감춰 둔 화면을 연다. 화면 부품은 이때 제자리로 떠오른다. 브라우저는 글자를 배치한 뒤에야 필요한 글꼴을 받기 시작하므로,
 // 한 번 그려진 다음에 기다려야 다른 글꼴로 그렸다가 바뀌는 모습이 보이지 않는다.
 const shown = Promise.withResolvers<void>();
 setTimeout(shown.resolve, FONT_WAIT);
@@ -25,4 +26,4 @@ requestAnimationFrame(() =>
   }),
 );
 await shown.promise;
-root.style.visibility = 'visible';
+await liftVeil(root);

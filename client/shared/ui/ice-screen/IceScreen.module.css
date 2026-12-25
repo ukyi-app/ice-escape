@@ -27,6 +27,38 @@
 .form {
   display: contents;
 }
+/* 앱이 열릴 때(index.html 의 data-veiled 가 걷힐 때) 바다, 로고, 판, 단추가 차례로 떠오른다.
+   transition 이라서 그 뒤에 새로 놓이는 판은 기다리지 않고 바로 나온다. */
+:is(.screen, .form) > * {
+  transition:
+    opacity var(--enter) var(--ease-out) var(--turn, 200ms),
+    translate var(--enter) var(--ease-out) var(--turn, 200ms);
+}
+:global([data-veiled]) :is(.screen, .form) > * {
+  opacity: 0;
+  translate: 0 var(--from, 26px);
+}
+.screen > .sea {
+  --turn: 0ms;
+  --from: 45%;
+}
+.screen > .head {
+  --turn: 90ms;
+}
+:is(.screen, .form) > .left {
+  --turn: 180ms;
+}
+:is(.screen, .form) > .middle {
+  --turn: 270ms;
+}
+:is(.screen, .form) > .right {
+  --turn: 360ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :global([data-veiled]) :is(.screen, .form) > * {
+    translate: none;
+  }
+}
 .head {
   grid-area: head;
 }
