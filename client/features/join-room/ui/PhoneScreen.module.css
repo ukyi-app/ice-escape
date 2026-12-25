@@ -17,7 +17,7 @@
 }
 .logo {
   flex: none;
-  width: clamp(130px, var(--free) * 0.45 - 80px, min(300px, 78%));
+  width: clamp(120px, var(--free) * 0.416 - 74px, min(278px, 72%));
 }
 .floe {
   display: grid;
