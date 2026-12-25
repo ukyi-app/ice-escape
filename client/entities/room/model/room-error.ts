@@ -7,7 +7,7 @@ const RETRY = '요청을 처리하지 못했어요. 다시 시도해 주세요.'
 const MESSAGES: Record<Trouble, string> = {
   offline: '서버에 연결하지 못했어요. 네트워크를 확인해 주세요.',
   'no-server': '참가자 모드 서버가 응답하지 않아요. bun start 로 연 주소인지 확인해 주세요.',
-  'no-room': '없는 방이에요. QR 코드를 다시 찍어 주세요.',
+  'no-room': '없는 방이에요. 방 코드를 확인해 주세요.',
   'nick-taken': '이미 쓰고 있는 닉네임이에요.',
   'bad-nick': `닉네임을 1~${MAX_NICK}자로 적어 주세요.`,
   'too-few': `참가자가 ${FEWEST}명 이상 모여야 시작할 수 있어요.`,

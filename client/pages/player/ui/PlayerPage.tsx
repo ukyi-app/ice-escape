@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { createPlayerSession, JoinForm, WaitingRoom } from '@/features/join-room';
+import { createPlayerSession, JoinForm, RoomLost, WaitingRoom } from '@/features/join-room';
 import { useStore } from '@/shared/lib/store';
 import { RaceScreen } from '@/widgets/race-screen';
 
@@ -12,5 +12,12 @@ export function PlayerPage({ code }: { code: string }) {
   }, [session]);
 
   if (plan) return <RaceScreen plan={plan} onBack={() => session.dropRace('')} onFail={session.dropRace} />;
-  return view === 'join' ? <JoinForm session={session} /> : <WaitingRoom session={session} />;
+  switch (view) {
+    case 'join':
+      return <JoinForm session={session} />;
+    case 'wait':
+      return <WaitingRoom session={session} />;
+    default:
+      return <RoomLost code={code} view={view} />;
+  }
 }

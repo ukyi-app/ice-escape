@@ -1,6 +1,13 @@
 .form {
+  --note: 0px;
+  /* 입장 단추까지 한 화면에 들어오게, 남는 높이만큼만 동물을 키운다. */
+  --portrait-width: clamp(96px, (var(--free) - var(--note)) * 1.14 - 510px, 220px);
+  --portrait-trim: calc(var(--portrait-width) * -0.08);
   display: grid;
-  gap: 12px;
+  gap: 10px;
+}
+.form:has([role='alert']:not(:empty)) {
+  --note: 48px;
 }
 .nick {
   font-size: 18px;

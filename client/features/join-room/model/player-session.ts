@@ -1,21 +1,19 @@
-import { type Look, randomLook } from '@core/animals';
+import { randomLook } from '@core/animals';
 import type { RoomPlayer, RoomSnapshot } from '@core/room-protocol';
 import { type RacePlan, roomPlan } from '@/entities/race';
 import { joinRoom, leaveRoom, RoomError, type RoomLink, watchRoom } from '@/entities/room';
 import { readJson } from '@/shared/lib/read-json';
 import { createStore, type Store } from '@/shared/lib/store';
+import { type JoinEntry, keepEntry, keptEntry } from './room-code';
 
 interface Seat {
   id: number;
   token: string;
 }
-export interface JoinEntry extends Look {
-  nick: string;
-}
-
 export interface PlayerState {
   // join: 입장 화면, wait: 대기 화면. 저장된 자리로 다시 연결하는 동안에도 wait 이고 me 는 비어 있다.
-  view: 'join' | 'wait';
+  // missing: 적은 코드의 방이 없다, closed: 들어와 있던 방이 닫혔다.
+  view: 'join' | 'wait' | 'missing' | 'closed';
   entry: JoinEntry;
   busy: boolean;
   note: string;
@@ -46,7 +44,7 @@ export function createPlayerSession(code: string): PlayerSession {
   const storageKey = 'ice-escape:' + code;
   const state = createStore<PlayerState>({
     view: readSeat(storageKey) ? 'wait' : 'join',
-    entry: { nick: '', ...randomLook((list) => list[Math.floor(Math.random() * list.length)]!) },
+    entry: keptEntry() ?? { nick: '', ...randomLook((list) => list[Math.floor(Math.random() * list.length)]!) },
     busy: false,
     note: '',
     room: null,
@@ -62,11 +60,28 @@ export function createPlayerSession(code: string): PlayerSession {
     link = null;
   }
 
-  function showJoin(note: string) {
+  function vacate(view: 'join' | 'missing' | 'closed', note = '') {
     detach();
     seat = null;
     localStorage.removeItem(storageKey);
-    state.patch({ view: 'join', note, room: null, me: null, plan: null });
+    const { me, entry } = state.get();
+    const mine = me ? { nick: me.nick, animal: me.animal, sled: me.sled, paint: me.paint } : entry;
+    if (view !== 'join') keepEntry(mine);
+    state.patch({ view, note, entry: mine, room: null, me: null, plan: null });
+  }
+
+  // 자리를 비우고 입장 화면으로 간다. 방이 없으면 방이 닫혔다고 알린다.
+  async function giveUp(token: string, note: string, stillMine: () => boolean) {
+    let trouble: RoomError | null = null;
+    try {
+      await leaveRoom(code, token);
+    } catch (error) {
+      if (!(error instanceof RoomError)) throw error;
+      trouble = error;
+    }
+    if (!stillMine()) return;
+    if (trouble?.code === 'no-room') vacate('closed');
+    else vacate('join', trouble?.message ?? note);
   }
 
   function sit(next: Seat) {
@@ -74,12 +89,13 @@ export function createPlayerSession(code: string): PlayerSession {
     localStorage.setItem(storageKey, JSON.stringify(next));
     const watching = watchRoom(code, next.token, {
       onLink(now) {
-        if (now === 'gone') showJoin('방이 닫혔거나 자리가 없어졌어요. QR 코드를 다시 찍어 주세요.');
+        // 방이 닫힌 것과 연결이 끊긴 사이에 내보내진 것이 똑같이 gone 으로 온다. 자리를 비워 달라고 해 보면 갈린다.
+        if (now === 'gone') void giveUp(next.token, new RoomError('not-joined').message, () => link === watching);
         else state.patch({ note: now === 'retry' ? '연결이 끊겨 다시 연결하고 있어요.' : '' });
       },
       onState(room) {
         const me = room.players.find((p) => p.id === next.id);
-        if (!me) return showJoin('진행자가 내보냈어요. 다시 입장할 수 있어요.');
+        if (!me) return vacate('join', '진행자가 내보냈어요. 다시 입장할 수 있어요.');
         state.patch({ view: 'wait', room, me });
         const { race } = room;
         if (!race) state.patch({ plan: null });
@@ -108,24 +124,17 @@ export function createPlayerSession(code: string): PlayerSession {
         sit(await joinRoom(code, state.get().entry));
       } catch (error) {
         if (!(error instanceof RoomError)) throw error;
-        state.patch({ note: error.message });
+        if (error.code === 'no-room') vacate('missing');
+        else state.patch({ note: error.message });
       } finally {
         state.patch({ busy: false });
       }
     },
     async rejoin() {
-      const { me, entry } = state.get();
-      if (!seat || !me) return;
+      if (!seat || !state.get().me) return;
       const { token } = seat;
       detach();
-      state.patch({ entry: { ...entry, nick: me.nick } });
-      try {
-        await leaveRoom(code, token);
-        showJoin('');
-      } catch (error) {
-        if (!(error instanceof RoomError)) throw error;
-        showJoin(error.message);
-      }
+      await giveUp(token, '', () => link === null);
     },
     dropRace: (note) => state.patch({ plan: null, note }),
   };
