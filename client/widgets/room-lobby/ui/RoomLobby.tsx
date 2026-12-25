@@ -1,5 +1,5 @@
 import { randomSeed } from '@core/rng';
-import { minPlayers } from '@core/rules';
+import { FEWEST, fitSeats } from '@core/rules';
 import type { ReactNode } from 'react';
 import { type HostSession, RoomInvite, Roster } from '@/features/host-room';
 import { useStore } from '@/shared/lib/store';
@@ -11,16 +11,15 @@ import css from './RoomLobby.module.css';
 interface Props {
   session: HostSession;
   seats: number;
-  // 뽑을 인원을 고르는 단추들
-  picker: ReactNode;
+  // 뽑을 인원을 고르는 단추들. 지금 모인 사람 수를 넘긴다.
+  picker: (count: number) => ReactNode;
 }
 
 export function RoomLobby({ session, seats, picker }: Props) {
   const { invite, status, players, note } = useStore(session.state);
   const start = () => {
-    if (players.length < minPlayers(seats))
-      session.setNote(`${seats}명을 뽑으려면 참가자가 ${minPlayers(seats)}명 이상 모여야 해요.`);
-    else void session.startRace({ seed: randomSeed(), seats });
+    if (players.length < FEWEST) session.setNote(`참가자가 ${FEWEST}명 이상 모여야 해요.`);
+    else void session.startRace({ seed: randomSeed(), seats: fitSeats(seats, players.length) });
   };
   return (
     <>
@@ -32,7 +31,7 @@ export function RoomLobby({ session, seats, picker }: Props) {
       </Slot>
       <Slot at="right">
         <Note text={note} />
-        {picker}
+        {picker(players.length)}
         <StartButton big disabled={!invite} onClick={start}>
           출발!
         </StartButton>

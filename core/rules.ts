@@ -4,6 +4,9 @@ export const SEATS = 3; // 따로 정하지 않았을 때
 export const MAX_SEATS = 5;
 export const isSeats = (seats: number) => Number.isInteger(seats) && seats >= 1 && seats <= MAX_SEATS;
 export const minPlayers = (seats: number) => seats + 1; // 자리보다 한 명은 많아야 탈락이 생긴다.
+export const FEWEST = minPlayers(1); // 경기를 열 수 있는 가장 적은 인원
+// 모인 사람이 모자라면 뽑을 인원을 줄여, 고른 수와 상관없이 FEWEST 명부터 달릴 수 있게 한다.
+export const fitSeats = (seats: number, count: number) => Math.max(1, Math.min(seats, count - 1));
 export const MAX_PLAYERS = 200;
 
 export const MAX_BELLS = 6;

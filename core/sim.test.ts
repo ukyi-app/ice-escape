@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createPlayback } from './playback';
 import { createRng, seedFrom } from './rng';
-import { ACTIONS, MAX_PLAYERS, MAX_SEATS, minPlayers, SEATS } from './rules';
+import { ACTIONS, fitSeats, MAX_PLAYERS, MAX_SEATS, minPlayers, SEATS } from './rules';
 import { createSim, cutPlan, DT, type GameEvent, type Sim } from './sim';
 
 const TIME_LIMIT = 150; // 어떤 경기든 이 안에 끝나야 한다(초)
@@ -238,6 +238,14 @@ test('200명이 붐벼도 좌우로 떨거나 서로 겹치거나 길을 벗어�
   }
   expect(turns / seconds).toBeLessThan(0.6);
   expect(overlaps / looks).toBeLessThan(0.05);
+});
+
+test('몇 명을 뽑기로 했든 2명부터 달릴 수 있고, 사람이 넉넉하면 고른 만큼 뽑는다', () => {
+  for (const seats of EVERY_SEATS)
+    for (const count of [2, 3, 4, 5, 6]) {
+      const fit = fitSeats(seats, count);
+      expect(run(count, seats * count, undefined, fit).finished).toHaveLength(Math.min(seats, count - 1));
+    }
 });
 
 test('자리보다 많지 않은 인원으로는 경기를 만들지 않는다', () => {

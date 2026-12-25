@@ -1,4 +1,5 @@
 import { randomSeed } from '@core/rng';
+import { fitSeats } from '@core/rules';
 import { useEffect, useState } from 'react';
 import { localPlan, type Looks, type RacePlan, replayOf } from '@/entities/race';
 import { createHostSession } from '@/features/host-room';
@@ -10,8 +11,7 @@ import { RoomLobby } from '@/widgets/room-lobby';
 import { NamesSetup } from './NamesSetup';
 import { SetupTools } from './SetupTools';
 
-const namesLead = (seats: number) =>
-  `종이 울릴 때마다 뒤처진 무리가 바다에 빠져요.\n구조선의 자리는 ${seats}개뿐이에요.`;
+const NAMES_LEAD = '종이 울릴 때마다 뒤처진 무리가 바다에 빠져요.\n끝까지 남은 사람만 구조선에 타요.';
 const ROOM_LEAD = '폰으로 QR 코드를 찍으세요.\n각자 폰에서 내 동물을 따라가요.';
 
 export function HostPage() {
@@ -27,12 +27,12 @@ export function HostPage() {
   const [replay, setReplay] = useState<{ of: string; plan: RacePlan } | null>(null);
   const [problem, setProblem] = useState('');
   const { seats, pick } = useSeats();
-  const picker = <SeatPicker seats={seats} onPick={pick} />;
+  const picker = (count: number) => <SeatPicker seats={seats} count={count} onPick={pick} />;
 
   const race = room.plan ?? local?.plan ?? null;
   const plan = replay && replay.of === race?.id ? replay.plan : race;
   const start = (names: string[], looks: Looks, seed: number) =>
-    setLocal({ plan: localPlan(names, seats, seed, looks), names, looks });
+    setLocal({ plan: localPlan(names, fitSeats(seats, names.length), seed, looks), names, looks });
   const toStart = () => (room.plan ? void session.endRace() : setLocal(null));
   const fail = (message: string) => {
     if (room.open) return session.dropRace(message);
@@ -40,7 +40,7 @@ export function HostPage() {
     setProblem(message);
   };
   const rematch = () => {
-    if (room.plan) void session.startRace({ seed: randomSeed(), seats });
+    if (room.plan) void session.startRace({ seed: randomSeed(), seats: fitSeats(seats, room.players.length) });
     else if (local) start(local.names, local.looks, randomSeed());
   };
   const watchAgain = () => race && setReplay({ of: race.id, plan: replayOf(race) });
@@ -56,13 +56,12 @@ export function HostPage() {
         onReplay={watchAgain}
       />
       {!plan && (
-        <IceScreen lead={room.open ? ROOM_LEAD : namesLead(seats)} tools={<SetupTools />}>
+        <IceScreen lead={room.open ? ROOM_LEAD : NAMES_LEAD} tools={<SetupTools />}>
           {room.open ? (
             <RoomLobby session={session} seats={seats} picker={picker} />
           ) : (
             <NamesSetup
               note={problem}
-              seats={seats}
               picker={picker}
               onNote={setProblem}
               onStart={start}

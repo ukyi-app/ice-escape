@@ -1,5 +1,5 @@
 import { randomSeed, seedFrom } from '@core/rng';
-import { minPlayers } from '@core/rules';
+import { FEWEST } from '@core/rules';
 import { type ReactNode, useState } from 'react';
 import { ActionGuide } from '@/entities/action';
 import type { Looks } from '@/entities/race';
@@ -13,22 +13,20 @@ import css from './NamesSetup.module.css';
 
 interface Props {
   note: string;
-  seats: number;
-  // 뽑을 인원을 고르는 단추들
-  picker: ReactNode;
+  // 뽑을 인원을 고르는 단추들. 지금 모인 사람 수를 넘긴다.
+  picker: (count: number) => ReactNode;
   onNote: (note: string) => void;
   onStart: (names: string[], looks: Looks, seed: number) => void;
   // 명단 대신 폰으로 참가자를 받는다.
   onRoom: () => void;
 }
 
-export function NamesSetup({ note, seats, picker, onNote, onStart, onRoom }: Props) {
+export function NamesSetup({ note, picker, onNote, onStart, onRoom }: Props) {
   const { text, change, names } = useNames();
   const { looks, dress } = useLooks();
   const [seed, setSeed] = useState('');
   const start = () => {
-    if (names.length < minPlayers(seats))
-      return onNote(`${seats}명을 뽑으려면 참가자를 ${minPlayers(seats)}명 이상 적어 주세요.`);
+    if (names.length < FEWEST) return onNote(`참가자를 ${FEWEST}명 이상 적어 주세요.`);
     onNote('');
     onStart(names, looks, seed.trim() ? seedFrom(seed) : randomSeed());
   };
@@ -44,7 +42,7 @@ export function NamesSetup({ note, seats, picker, onNote, onStart, onRoom }: Pro
       </Slot>
       <Slot at="right">
         <Note text={note} />
-        {picker}
+        {picker(names.length)}
         <StartButton big>출발!</StartButton>
         <Button className={css.phones} onClick={onRoom}>
           <span className={css.qr}>
