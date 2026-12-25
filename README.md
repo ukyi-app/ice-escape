@@ -30,6 +30,19 @@ HOST=0.0.0.0 PORT=8080 bun start   # 컨테이너처럼 밖으로 열어야 할 
 
 HMR, 폴링, 네트워크 공개, 내부 IP 안내는 `bun run dev` 에만 있다. 리버스 프록시 뒤에 둘 때는 `/api` 의 WebSocket 을 함께 넘긴다. 방을 메모리에 두므로 인스턴스는 하나만 띄운다. `bun start` 와 `bun run dev` 는 같은 포트를 쓰므로 하나만 켠다.
 
+## 배포
+
+homelab(`ukyi-app/homelab`)의 공유 차트로 띄운다. 배포 설정은 이 저장소가 아니라 homelab 의 `apps/ice-escape/` 에 둔다. 첫 등록은 이미지가 올라간 뒤 `homelab app add ice-escape` 로 한다.
+
+```sh
+docker compose up --build    # 배포되는 이미지를 http://127.0.0.1:8080 에 띄워 본다
+```
+
+- PR 마다 Dockerfile 의 `test` 단계(`bun run check`)와 이미지 빌드가 돈다. main 에 병합하면 이미지가 `ghcr.io/ukyi-app/ice-escape` 에 올라가고, homelab 에 등록돼 있으면 배포 PR 이 저절로 열리고 병합된다.
+- 이미지는 비root uid 65532 로 돌고, 루트 파일시스템은 읽기 전용이라 `/tmp` 에만 쓸 수 있다. `PORT` 로 받은 포트에서 듣고, 준비되면 `GET /healthz` 가 200 을 돌려준다.
+- homelab 의 values 에 `strategy: Recreate` 를 적는다. 방이 메모리에 있어, 새 서버와 옛 서버가 함께 떠 있으면 같은 방의 폰이 서로 다른 서버에 붙는다. 배포하면 열려 있던 방은 사라진다.
+- Bun 버전은 `mise.toml`, Dockerfile, `@types/bun` 에 함께 적는다. 어긋나면 `scripts/pins.test.ts` 가 실패한다.
+
 ## 폰으로 참가하기
 
 - 폰은 진행 컴퓨터와 같은 Wi-Fi 에 있어야 한다. 기기 간 통신을 막는 사내·게스트 Wi-Fi 에서는 접속되지 않는다.

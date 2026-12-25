@@ -155,6 +155,10 @@ test('다른 사이트가 사전 확인 없이 보낼 수 있는 형식의 요�
   expect((await post('', '{}', 'application/json; charset=utf-8')).status).toBe(200);
 });
 
+test('배포 환경의 준비 확인에 200 으로 답한다', async () => {
+  expect((await fetch(`http://${host}/healthz`)).status).toBe(200);
+});
+
 test('빌드한 화면만 내려주고, 이름에 해시가 붙은 파일만 오래 저장하게 한다', async () => {
   const get = (path: string) => fetch(`http://${host}${path}`);
   expect(await (await get('/')).text()).toContain('game');

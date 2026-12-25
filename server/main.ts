@@ -28,4 +28,7 @@ try {
   console.error(`${port} 포트를 이미 쓰고 있어요. PORT=5290 bun start 처럼 바꿔 실행하세요.`);
   process.exit(1);
 }
+// 컨테이너의 PID 1 은 처리기가 없으면 SIGTERM 을 무시해, 배포할 때마다 유예 시간을 다 채우고서야 꺼진다.
+// 열려 있는 WebSocket 은 스스로 닫히지 않으므로 기다리지 않고 끊는다.
+process.on('SIGTERM', () => void app.stop(true).finally(() => process.exit(0)));
 if (!dev) console.log(`http://${hostname}:${port} 에 열었어요.`);
