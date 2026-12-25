@@ -1,5 +1,4 @@
 import { SEATS } from '@core/rules';
-import { Canvas } from '@react-three/fiber';
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { NeutralToneMapping } from 'three';
 import { localPlan, type RacePlan } from '@/entities/race';
@@ -8,6 +7,7 @@ import { cx } from '@/shared/lib/cx';
 import { FULL, judge, ratioAt } from '../lib/sharpness';
 import { createRaceRun } from '../model/race-run';
 import { RaceScene, SharedShapes } from '../scene/RaceScene';
+import { SceneCanvas } from '../scene/SceneCanvas';
 import { Board } from './Board';
 import { CheerBar, Cheers } from './Cheers';
 import { Clock } from './Clock';
@@ -93,10 +93,10 @@ export default function RaceView({
   return (
     <>
       <div className={cx(css.stage, ready && css.shown)} onTransitionEnd={onShown}>
-        <Canvas shadows="percentage" dpr={ratioAt(level, full)} camera={CAMERA} gl={RENDERER}>
+        <SceneCanvas shadows="percentage" dpr={ratioAt(level, full)} camera={CAMERA} gl={RENDERER}>
           <SharedShapes />
           <RaceScene key={run.plan.id} {...{ run, tags, cheers, covered }} onTimed={tune} onReady={onReady} />
-        </Canvas>
+        </SceneCanvas>
       </div>
       {plan && (
         <div key={plan.id} className={cx(css.hud, run.reel && css.replay)} data-surface="ice">
