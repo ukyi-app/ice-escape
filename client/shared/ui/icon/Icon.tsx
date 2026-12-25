@@ -2,7 +2,6 @@ import css from './Icon.module.css';
 
 const SHAPES = {
   sound: 'M11 4 5 9H2v6h3l6 5z M15 8q4 4 0 8 M18.5 4.5q7 7.5 0 15',
-  soundLow: 'M11 4 5 9H2v6h3l6 5z M16 9q3 3 0 6',
   soundOff: 'M11 4 5 9H2v6h3l6 5z M16 10l5 5m0-5-5 5',
   expand: 'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
   shrink: 'M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5',

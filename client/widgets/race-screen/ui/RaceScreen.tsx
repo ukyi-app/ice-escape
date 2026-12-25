@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { setScene } from '@/features/game-sound';
 import { entered } from '@/shared/lib/entrance';
 import { ErrorBoundary } from '@/shared/ui/error-boundary';
 import { Poster } from './Poster';
@@ -24,7 +25,13 @@ interface Props extends Omit<RaceViewProps, 'covered' | 'onShown'> {
 // plan 이 null 이면 출발선에서 기다리는 모습을 배경으로 보여 준다.
 export function RaceScreen({ onFail, ...view }: Props) {
   const scene = view.plan?.id ?? 'idle';
-  const [covered, setCovered] = useState(view.plan === null);
+  const waiting = view.plan === null;
+  const [covered, setCovered] = useState(waiting);
+  // 경기 음악은 3D 장면이 고르지만, 첫 화면의 음악까지 3D 를 기다리면 늦게 나온다.
+  useEffect(() => {
+    if (waiting) setScene('calm');
+  }, [waiting]);
+  useEffect(() => () => setScene(null), []);
   const [failure, setFailure] = useState({ scene: '', count: 0 });
   const fail = () => {
     setFailure({ scene, count: failure.count + 1 });

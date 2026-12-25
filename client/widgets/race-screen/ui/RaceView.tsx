@@ -1,9 +1,9 @@
 import { SEATS } from '@core/rules';
 import { Canvas } from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { NeutralToneMapping } from 'three';
 import { localPlan, type RacePlan } from '@/entities/race';
-import { setScene, SoundButton } from '@/features/game-sound';
+import { SoundButton } from '@/features/game-sound';
 import { cx } from '@/shared/lib/cx';
 import { createRaceRun } from '../model/race-run';
 import { RaceScene, SharedShapes } from '../scene/RaceScene';
@@ -72,7 +72,6 @@ export default function RaceView({ plan, covered, onShown, onQuit, onBack, onRem
   const soften = useCallback(() => setSharpest(ratio > RATIO.soft ? RATIO.soft : RATIO.min), [ratio]);
   const [ready, setReady] = useState(false);
   const show = useCallback(() => setReady(true), []);
-  useEffect(() => () => setScene(null), []);
   return (
     <>
       <div className={cx(css.stage, ready && css.shown)} onTransitionEnd={onShown}>

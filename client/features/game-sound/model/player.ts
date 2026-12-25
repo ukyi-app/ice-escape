@@ -1,10 +1,8 @@
 import { createStore } from '@/shared/lib/store';
+import { whenIdle } from '@/shared/lib/when-idle';
 import { EFFECTS, type SoundName } from '../lib/effects';
 import { createMusic, type Mood, type Music } from '../lib/music';
 import { createNoise, createVoices, type Voices } from '../lib/voices';
-
-export const LEVELS = ['all', 'effects', 'off'] as const;
-export type Level = (typeof LEVELS)[number];
 
 const STORAGE_KEY = 'ice-escape:sound';
 const VOLUME = { all: 0.8, music: 0.9 };
@@ -19,10 +17,10 @@ interface Engine {
   music: Music;
 }
 
-const readLevel = (fallback: Level): Level =>
-  LEVELS.find((level) => level === localStorage.getItem(STORAGE_KEY)) ?? fallback;
-
-export const soundLevel = createStore<Level>('all');
+// 지금 소리가 나는가. 켜 두었어도 브라우저가 아직 막고 있으면 false 다.
+export const soundOn = createStore(false);
+let wanted = false; // 사람이 고른 값
+let allowed = false; // 브라우저가 소리를 허락했는가
 let engine: Engine | null = null;
 let scene: { mood: Mood; heat: number } | null = null;
 let nextBeat = 0;
@@ -38,30 +36,54 @@ function createEngine(): Engine {
   return { ctx, master, musicBus, voices: createVoices(ctx, master, noise), music: createMusic(ctx, musicBus, noise) };
 }
 
-function applyLevel() {
+const audible = () => wanted && engine?.ctx.state === 'running';
+
+function applyVolume() {
+  soundOn.set(wanted && allowed);
   if (!engine) return;
   const { ctx, master, musicBus } = engine;
-  const level = soundLevel.get();
-  master.gain.setTargetAtTime(level === 'off' ? 0 : VOLUME.all, ctx.currentTime, 0.05);
-  musicBus.gain.setTargetAtTime(level === 'all' && scene ? VOLUME.music : 0, ctx.currentTime, 0.25);
+  master.gain.setTargetAtTime(wanted ? VOLUME.all : 0, ctx.currentTime, 0.05);
+  musicBus.gain.setTargetAtTime(scene ? VOLUME.music : 0, ctx.currentTime, 0.25);
+}
+
+function pump() {
+  if (audible() && scene) engine!.music.pump();
 }
 
 function wake() {
-  if (soundLevel.get() === 'off') return;
+  if (!wanted) return;
   if (!engine) {
     engine = createEngine();
+    engine.ctx.addEventListener('statechange', () => {
+      if (!audible()) return;
+      allowed = true;
+      applyVolume();
+      pump();
+    });
     if (scene) engine.music.set(scene.mood, scene.heat);
   }
-  applyLevel();
+  applyVolume();
   if (engine.ctx.state !== 'running' && !document.hidden)
-    engine.ctx.resume().catch((error: unknown) => console.warn('소리를 켜지 못했어요', error));
+    engine.ctx.resume().catch((error: unknown) => {
+      const blocked = error instanceof DOMException && error.name === 'NotAllowedError';
+      if (!blocked) console.warn('소리를 켜지 못했어요', error);
+    });
 }
 
-// 브라우저는 사람이 화면을 누른 뒤에만 소리를 허락한다. 첫 손길을 기다렸다가 켠다.
-export function watchFirstTouch(fallback: Level): () => void {
-  soundLevel.set(readLevel(fallback));
+// 소리 단추는 누른 뜻을 스스로 정한다. 여기서 먼저 켜면 켜려고 누른 단추가 도로 끈다.
+const touch = ({ target }: Event) => {
+  if (!(target instanceof Element && target.closest('[data-sound]'))) wake();
+};
+
+// 브라우저는 대개 사람이 화면을 누른 뒤에만 소리를 허락한다. 바로 켜 보고, 막히면 첫 손길에 켠다.
+export function startSound(fallback: boolean): () => void {
+  const kept = localStorage.getItem(STORAGE_KEY);
+  wanted = kept ? kept !== 'off' : fallback;
+  const cancel = whenIdle([wake]);
   const stop = new AbortController();
-  for (const type of ['pointerdown', 'keydown']) addEventListener(type, wake, { signal: stop.signal });
+  // 손가락으로 누를 때는 뗀 뒤에야 허락하는 브라우저가 있다.
+  for (const type of ['pointerdown', 'pointerup', 'click', 'keydown'])
+    addEventListener(type, touch, { signal: stop.signal });
   document.addEventListener(
     'visibilitychange',
     () => {
@@ -70,23 +92,20 @@ export function watchFirstTouch(fallback: Level): () => void {
     },
     { signal: stop.signal },
   );
-  const timer = setInterval(() => {
-    if (engine?.ctx.state === 'running' && scene && soundLevel.get() === 'all') engine.music.pump();
-  }, PUMP_MS);
+  const timer = setInterval(pump, PUMP_MS);
   return () => {
+    cancel();
     stop.abort();
     clearInterval(timer);
   };
 }
 
-export function chooseLevel(level: Level) {
-  localStorage.setItem(STORAGE_KEY, level);
-  soundLevel.set(level);
+export function turnSound(on: boolean) {
+  localStorage.setItem(STORAGE_KEY, on ? 'on' : 'off');
+  wanted = on;
   wake();
-  applyLevel();
+  applyVolume();
 }
-
-const audible = () => engine?.ctx.state === 'running' && soundLevel.get() !== 'off';
 
 export function playSound(name: SoundName) {
   if (audible()) EFFECTS[name](engine!.voices, engine!.ctx.currentTime, 0);
@@ -97,7 +116,7 @@ export function setScene(mood: Mood | null, heat = 0) {
   if (scene?.mood === mood && scene?.heat === heat) return;
   scene = mood && { mood, heat };
   if (scene) engine?.music.set(scene.mood, scene.heat);
-  applyLevel();
+  applyVolume();
 }
 
 // 종까지 남은 시간(초)을 매 프레임 알려 준다. 심장 소리가 점점 빨라지고 음악은 멀어진다.
