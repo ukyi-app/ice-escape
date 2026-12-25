@@ -1,7 +1,7 @@
 import { createRng } from '@core/rng';
 import * as THREE from 'three';
 import { BEFORE, type Course, COURSE_LENGTH } from './course';
-import { NOISE } from './noise';
+import { createNoiseMap, NOISE_MAP } from './noise';
 
 export const WATER = -1.1;
 const BAND = 7; // 무너진 곳에서 완전히 가라앉기까지의 거리(m)
@@ -144,7 +144,9 @@ export function createIce(course: Course, seed: number, half: (s: number) => num
   attr('aMid', center, 3);
   attr('aInfo', info, 3);
   attr('aAlong', along, 1);
+  const noise = createNoiseMap();
   const uniforms = {
+    uNoise: { value: noise },
     uFront: { value: -1e4 },
     uCut: { value: -1e4 },
     uDanger: { value: 0 },
@@ -177,13 +179,13 @@ vEdge = aInfo.z; vAlong = aAlong; vSunk = kIce; vSpot = position; vTop = step(.5
       .replace(
         '#include <common>',
         `#include <common>
-uniform float uCut, uDanger, uTime; varying float vEdge, vAlong, vSunk; varying vec3 vSpot; varying float vTop;${NOISE}`,
+uniform float uCut, uDanger, uTime; varying float vEdge, vAlong, vSunk; varying vec3 vSpot; varying float vTop;${NOISE_MAP}`,
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-float snow = smoothstep(.42,.6,fbm(vSpot.xz*.23)); float grain = noise(vSpot.xz*5.);
-float scratch = smoothstep(.8,.86,noise(vSpot.xz*vec2(.35,5.)+fbm(vSpot.xz*.2)*3.));
+float drift = fbm(vSpot.xz*.23); float snow = smoothstep(.42,.6,drift); float grain = noise(vSpot.xz*5.);
+float scratch = smoothstep(.8,.86,noise(vSpot.xz*vec2(.35,5.)+drift*3.));
 vec3 iceTop = mix(vec3(.50,.76,.88), vec3(.92,.965,.99), snow) * (.965+.05*grain) + scratch*(1.-snow)*.09;
 float crack = smoothstep(.95,1.,vEdge);
 iceTop = mix(iceTop, vec3(.16,.45,.6), crack*.55);
@@ -211,6 +213,7 @@ totalEmissiveRadiance += vec3(1.,.03,.01)*vTop*(glow*.9 + shown*bar*(.3+.45*uDan
     dispose() {
       geometry.dispose();
       material.dispose();
+      noise.dispose();
     },
   };
 }

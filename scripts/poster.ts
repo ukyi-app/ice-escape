@@ -57,7 +57,13 @@ async function shoot(width: number, height: number, quality: number) {
   const canvas = new OffscreenCanvas(width, height);
   const paper = canvas.getContext('2d', { willReadFrequently: true })!;
   const show = (list: Mesh[], on: boolean) => list.forEach((o) => (o.visible = on));
-  const paint = (list: Mesh[], on: boolean) => list.forEach((o) => ((o.material as MeshBasicMaterial).colorWrite = on));
+  // 색 없이 깊이만 맨 먼저 그린다. 그러면 뒤이어 그리는 것은 앞에 보이는 부분만 불투명하게 찍힌다.
+  const mask = (list: Mesh[]) => {
+    for (const o of list) {
+      (o.material as MeshBasicMaterial).colorWrite = false;
+      o.renderOrder = -1;
+    }
+  };
   const grab = () => {
     gl.render(scene, camera);
     paper.clearRect(0, 0, width, height);
@@ -72,13 +78,12 @@ async function shoot(width: number, height: number, quality: number) {
   const empty = grab();
   show(visible, false);
   const water = grab();
-  // 가리는 것은 깊이만 남기고 색을 칠하지 않으면, 앞에 보이는 부분만 불투명하게 찍힌다.
   show([sky], false);
   show(visible, true);
-  paint([sea], false);
+  mask([sea]);
   const iceCover = grab();
   show(herd, true);
-  paint(visible, false);
+  mask(visible);
   const herdCover = grab();
   if (hidden.some((o) => o.visible)) throw new Error('숨은 것이 찍혔다');
 

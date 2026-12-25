@@ -1,12 +1,13 @@
 import { SEATS } from '@core/rules';
-import { Canvas } from '@react-three/fiber';
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { NeutralToneMapping } from 'three';
 import { localPlan, type RacePlan } from '@/entities/race';
 import { SoundButton } from '@/features/game-sound';
 import { cx } from '@/shared/lib/cx';
+import { FULL, judge, ratioAt } from '../lib/sharpness';
 import { createRaceRun } from '../model/race-run';
 import { RaceScene, SharedShapes } from '../scene/RaceScene';
+import { SceneCanvas } from '../scene/SceneCanvas';
 import { Board } from './Board';
 import { CheerBar, Cheers } from './Cheers';
 import { Clock } from './Clock';
@@ -22,7 +23,7 @@ import { Shouts } from './Shouts';
 import { ViewButton } from './ViewButton';
 import { Vignette } from './Vignette';
 
-const RATIO = { host: 2, phone: 1.75, soft: 1.25, min: 0.75 };
+const RATIO = { host: 2, phone: 1.75 };
 // 큰 화면을 레티나 그대로 그리면 프레임이 밀린다. 도중에 해상도를 낮추면 그 순간 멈칫하므로 처음부터 이만큼만 그린다(px).
 const MOST_PIXELS = 5e6;
 const CAMERA = { fov: 48, near: 0.3, far: 1200 };
@@ -80,17 +81,22 @@ export default function RaceView({
   const finished = useSyncExternalStore(run.hud.subscribe, () => run.hud.get().finished);
   const { phone, me, live } = run.plan;
   const racing = me >= 0;
-  const [sharpest, setSharpest] = useState<number>(phone ? RATIO.phone : RATIO.host);
   const area = useSyncExternalStore(onResize, () => innerWidth * innerHeight);
-  const ratio = Math.min(devicePixelRatio, sharpest, Math.sqrt(MOST_PIXELS / area));
-  const soften = useCallback(() => setSharpest(ratio > RATIO.soft ? RATIO.soft : RATIO.min), [ratio]);
+  const full = Math.min(devicePixelRatio, phone ? RATIO.phone : RATIO.host, Math.sqrt(MOST_PIXELS / area));
+  const sharpness = useRef(FULL);
+  const [level, setLevel] = useState(FULL.level);
+  const tune = useCallback((time: number) => {
+    sharpness.current = judge(sharpness.current, time);
+    setLevel(sharpness.current.level);
+    return sharpness.current.from !== null;
+  }, []);
   return (
     <>
       <div className={cx(css.stage, ready && css.shown)} onTransitionEnd={onShown}>
-        <Canvas shadows="percentage" dpr={ratio} camera={CAMERA} gl={RENDERER}>
+        <SceneCanvas shadows="percentage" dpr={ratioAt(level, full)} camera={CAMERA} gl={RENDERER}>
           <SharedShapes />
-          <RaceScene key={run.plan.id} {...{ run, tags, cheers, covered }} onSlow={soften} onReady={onReady} />
-        </Canvas>
+          <RaceScene key={run.plan.id} {...{ run, tags, cheers, covered }} onTimed={tune} onReady={onReady} />
+        </SceneCanvas>
       </div>
       {plan && (
         <div key={plan.id} className={cx(css.hud, run.reel && css.replay)} data-surface="ice">

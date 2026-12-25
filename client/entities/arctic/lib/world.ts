@@ -77,7 +77,7 @@ void main(){ vec3 d=normalize(vD); vec3 col=skyColor(d);
 }`,
     }),
   );
-  sky.renderOrder = -2;
+  sky.renderOrder = 2;
   sky.name = 'sky';
   group.add(sky);
 
@@ -88,9 +88,9 @@ void main(){ vec3 d=normalize(vD); vec3 col=skyColor(d);
       vertexShader:
         'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader: `varying vec3 vW; uniform vec3 uSea;${SKY}
-float wave(vec2 p){ return noise(p*.16+uTime*.12)*1.3+noise(p*.45-uTime*.2)*.5+noise(p*1.3+uTime*.35)*.16; }
-void main(){ vec3 v=normalize(cameraPosition-vW); float far=length(cameraPosition-vW); float e=.35;
-  float w=wave(vW.xz); vec3 n=normalize(vec3(w-wave(vW.xz+vec2(e,0.)),e*2.2,w-wave(vW.xz+vec2(0.,e)))); n=normalize(mix(n,vec3(0.,1.,0.),smoothstep(60.,420.,far)*.8));
+vec3 wave(vec2 p){ return noised(p*.16+uTime*.12)*vec3(1.3,vec2(.208))+noised(p*.45-uTime*.2)*vec3(.5,vec2(.225))+noised(p*1.3+uTime*.35)*vec3(.16,vec2(.208)); }
+void main(){ vec3 v=normalize(cameraPosition-vW); float far=length(cameraPosition-vW);
+  vec3 slope=wave(vW.xz); float w=slope.x; vec3 n=normalize(vec3(-slope.y,2.2,-slope.z)); n=normalize(mix(n,vec3(0.,1.,0.),smoothstep(60.,420.,far)*.8));
   float fres=.04+.96*pow(1.-max(dot(n,v),0.),5.); vec3 r=reflect(-v,n); r.y=abs(r.y)+.16; r=normalize(r);
   vec3 col=mix(uSea*(.75+.5*w*.5),skyColor(r)*.85,clamp(fres,0.,.8));
   float g=pow(max(dot(r,uSun),0.),160.); col+=g*vec3(1.,.8,.55)*(1.-uNight)*.9;
@@ -102,6 +102,8 @@ void main(){ vec3 v=normalize(cameraPosition-vW); float far=length(cameraPositio
     }),
   );
   sea.position.y = WATER;
+  // 하늘과 바다는 넓고 계산이 많다. 다른 것에 가려질 자리까지 칠하지 않게 맨 나중에 그린다.
+  sea.renderOrder = 1;
   sea.name = 'sea';
   group.add(sea);
 
