@@ -7,12 +7,10 @@
 .stage {
   position: absolute;
   inset: 0;
-  animation: appear 0.6s ease-out;
 }
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
+/* Reveal.tsx 가 그려진 프레임에 맞춰 드러낸다. */
+.stage canvas {
+  opacity: 0;
 }
 .hud {
   position: absolute;

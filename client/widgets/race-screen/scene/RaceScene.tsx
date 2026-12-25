@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type * as THREE from 'three';
 import { Herd, openStudio, portrait, releaseShapes, shapeJobs } from '@/entities/animal';
 import { whenIdle } from '@/shared/lib/when-idle';
@@ -37,7 +37,11 @@ export function RaceScene({ run, tags, cheers, onSlow }: Props) {
   );
   useEffect(() => stage.dispose, [stage]);
   const idle = run.phase() === 'idle';
-  useEffect(() => whenIdle([() => void openStudio(), ...(idle ? shapeJobs() : [])]), [idle]);
+  const [settled, setSettled] = useState(false);
+  // 한 가지만 해도 한두 프레임이 밀리므로, 첫 장면이 다 펼쳐진 뒤에 시작한다.
+  useEffect(() => {
+    if (settled) return whenIdle([() => void openStudio(), ...(idle ? shapeJobs() : [])]);
+  }, [settled, idle]);
   const posed = useRef(false);
   useFrame(({ gl: { domElement } }, delta) => {
     const dt = Math.min(delta, MAX_DT);
@@ -54,6 +58,7 @@ export function RaceScene({ run, tags, cheers, onSlow }: Props) {
       );
     }
     stage.frame(camera as THREE.PerspectiveCamera, dt, domElement.height);
+    if (!settled && stage.settled()) setSettled(true);
   }, FIRST);
   useFrame(({ size }) => {
     if (tags.current) placeTags(tags.current, camera, size);

@@ -5,6 +5,7 @@ import { NOISE } from './noise';
 
 export const WATER = -1.1;
 const BAND = 7; // 무너진 곳에서 완전히 가라앉기까지의 거리(m)
+const DEEP = 5.5; // 떠오르기 전에 잠겨 있는 깊이(m). 깃대 끝까지 물에 잠긴다.
 
 const smooth = (k: number) => {
   const c = Math.min(1, Math.max(0, k));
@@ -149,6 +150,7 @@ export function createIce(course: Course, seed: number, half: (s: number) => num
     uCut: { value: -1e4 },
     uDanger: { value: 0 },
     uEnd: { value: 1e5 },
+    uRise: { value: 1 }, // 물속에서 떠오른 정도(0~1). 출발선에 가까운 얼음부터 올라온다.
     uTime: { value: 0 },
   };
   const material = new THREE.MeshStandardMaterial({
@@ -160,7 +162,7 @@ export function createIce(course: Course, seed: number, half: (s: number) => num
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     const head = `attribute vec3 aMid; attribute vec3 aInfo; attribute float aAlong;
-uniform float uFront, uEnd, uTime; varying float vEdge, vAlong, vSunk; varying vec3 vSpot; varying float vTop;
+uniform float uFront, uEnd, uRise, uTime; varying float vEdge, vAlong, vSunk; varying vec3 vSpot; varying float vTop;
 float iceSunk(){ float a = smoothstep(0., ${BAND.toFixed(1)}, uFront - aInfo.x - aInfo.y*1.5); float b = smoothstep(0., 9., aInfo.x - uEnd - aInfo.y*4.); return max(a,b); }
 vec3 iceTurn(vec3 p, float k){ float t = aInfo.y*61.; vec3 ax = vec3(cos(t),0.,sin(t)); float g = k*(.1+.42*fract(aInfo.y*7.3))*(.8+.2*sin(uTime*1.4+t)); return p*cos(g)+cross(ax,p)*sin(g)+ax*dot(ax,p)*(1.-cos(g)); }`;
     shader.vertexShader = shader.vertexShader
@@ -171,6 +173,9 @@ vec3 iceTurn(vec3 p, float k){ float t = aInfo.y*61.; vec3 ax = vec3(cos(t),0.,s
         `vec3 transformed = aMid + iceTurn(position - aMid, kIce)*mix(1., .9, kIce);
 transformed.y += -kIce*(1.05+.35*aInfo.y) + kIce*.12*sin(uTime*1.7+aInfo.y*50.);
 transformed.xz += kIce*vec2(cos(aInfo.y*90.),sin(aInfo.y*90.))*.9;
+float late = clamp(abs(aInfo.x)/80., 0., 1.)*.5 + aInfo.y*.2;
+float under = 1. - clamp((uRise - late)/.3, 0., 1.);
+transformed.y -= under*under*under*${DEEP.toFixed(1)};
 vEdge = aInfo.z; vAlong = aAlong; vSunk = kIce; vSpot = position; vTop = step(.5, normal.y);`,
       );
     shader.fragmentShader = shader.fragmentShader

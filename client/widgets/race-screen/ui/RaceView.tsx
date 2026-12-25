@@ -7,6 +7,7 @@ import { setScene, SoundButton } from '@/features/game-sound';
 import { cx } from '@/shared/lib/cx';
 import { createRaceRun } from '../model/race-run';
 import { RaceScene, SharedShapes } from '../scene/RaceScene';
+import { Reveal } from '../scene/Reveal';
 import { Board } from './Board';
 import { CheerBar, Cheers } from './Cheers';
 import { Clock } from './Clock';
@@ -63,6 +64,7 @@ export default function RaceView({ plan, onQuit, onBack, onRematch, onReplay }: 
       <div className={css.stage}>
         <Canvas shadows="percentage" dpr={ratio} camera={CAMERA} gl={RENDERER}>
           <SharedShapes />
+          <Reveal />
           <RaceScene key={run.plan.id} run={run} tags={tags} cheers={cheers} onSlow={soften} />
         </Canvas>
       </div>

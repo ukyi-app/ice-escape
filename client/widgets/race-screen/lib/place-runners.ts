@@ -16,10 +16,12 @@ const BOUNCE = { time: 0.45, high: 0.3 }; // 내려앉은 썰매가 한 번 튀�
 const FALL = 22; // 공중에서 빠진 사람이 떨어지는 가속도(m/s²)
 const PLUNGE = 0.45; // 발밑이 꺼진 사람이 물에 잠기기까지 걸리는 가장 짧은 시간(초)
 const THROW = 0.16; // 갈고리가 앞사람에게 닿기까지(초)
+const ARRIVE = { from: 1.3, each: 0.05, time: 1.15, back: 42 }; // 첫 장면에서 뒤쪽 back m 부터 미끄러져 와 앞줄부터 서는 박자(초)
 const BOARDING = { wait: 0.6, each: 0.22, time: 0.9 }; // 구조선에 차례로 올라타는 박자(초)
 
 export interface Frame {
   clock: number; // 화면이 열린 뒤 흐른 시간(초). 경기가 멈춰도 계속 흐른다.
+  opened: number; // 기다리는 첫 장면이 열린 뒤 흐른 시간(초). 그 밖의 장면에서는 Infinity
   dt: number;
   eye: THREE.Vector3;
   // 카메라가 따라가는 사람. 없으면 -1
@@ -36,6 +38,9 @@ interface Dive {
   heading: number;
   age: number;
 }
+
+// 첫 장면에서 제자리에 서는 때(초). 앞줄이 먼저 와야 뒷줄과 겹치지 않는다.
+export const arrivedAt = (r: Runner) => ARRIVE.from - r.s * ARRIVE.each + ARRIVE.time;
 
 // 두 값 중 큰 쪽을 따르되, 갈아타는 곳을 soft 폭만큼 둥글린다.
 const softMax = (a: number, b: number, soft: number) =>
@@ -118,9 +123,10 @@ export function createRunnerPlacer({ run, course, ship, fx, spots, matrices }: W
   }
 
   function place(r: Runner, t: number, blend: number, frame: Frame) {
-    const { clock, dt, front, doneAt } = frame;
+    const { clock, opened, dt, front, doneAt } = frame;
     const { id } = r;
-    const s = r.ps + (r.s - r.ps) * blend;
+    const came = clamp01(1 - (arrivedAt(r) - opened) / ARRIVE.time);
+    const s = r.ps + (r.s - r.ps) * blend - (1 - came) ** 3 * ARRIVE.back;
     const p = course.sample(s, r.pl + (r.lat - r.pl) * blend);
     const { x, z } = p;
     const at = spots[id]!.set(x, 0, z);
@@ -214,7 +220,7 @@ export function createRunnerPlacer({ run, course, ship, fx, spots, matrices }: W
 
     pose.position.copy(at);
     pose.rotation.set(roll, yaw, pitch, 'YZX');
-    pose.scale.setScalar(SIZE);
+    pose.scale.setScalar(SIZE * Math.min(1, came * 6));
     pose.updateMatrix();
     matrices[id]!.copy(pose.matrix);
     const rescued = r.air?.kind === 'ring' ? Math.min(1, (t - r.air.at) / 0.18) : 0;
