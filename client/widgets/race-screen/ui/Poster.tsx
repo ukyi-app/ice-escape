@@ -1,38 +1,13 @@
 import { type CSSProperties, type RefObject, useEffect, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
-import tallHerd from '../assets/tall-herd.webp';
-import tallHerdLarge from '../assets/tall-herd-large.webp';
-import tallIce from '../assets/tall-ice.webp';
-import tallIceLarge from '../assets/tall-ice-large.webp';
-import tallSea from '../assets/tall-sea.webp';
-import tallSeaLarge from '../assets/tall-sea-large.webp';
-import wideHerd from '../assets/wide-herd.webp';
-import wideHerdLarge from '../assets/wide-herd-large.webp';
-import wideIce from '../assets/wide-ice.webp';
-import wideIceLarge from '../assets/wide-ice-large.webp';
-import wideSea from '../assets/wide-sea.webp';
-import wideSeaLarge from '../assets/wide-sea-large.webp';
 import { cx } from '@/shared/lib/cx';
-import { POSTER, posterSources } from '../lib/poster-size';
+import { LAYERS, POSTER, posterSources, type Shape } from '../lib/poster-size';
 import css from './Poster.module.css';
 
-const LAYERS = [
-  {
-    wide: posterSources('wide', wideSea, wideSeaLarge),
-    tall: posterSources('tall', tallSea, tallSeaLarge),
-    className: css.sea,
-  },
-  {
-    wide: posterSources('wide', wideIce, wideIceLarge),
-    tall: posterSources('tall', tallIce, tallIceLarge),
-    className: css.ice,
-  },
-  {
-    wide: posterSources('wide', wideHerd, wideHerdLarge),
-    tall: posterSources('tall', tallHerd, tallHerdLarge),
-    className: css.herd,
-  },
-];
+const FILES = import.meta.glob<string>('../assets/*.webp', { eager: true, import: 'default' });
+const sources = (shape: Shape) =>
+  LAYERS.map((layer) => ({ layer, ...posterSources(shape, layer, (file) => FILES[`../assets/${file}`]!) }));
+const PICTURES = { wide: sources('wide'), tall: sources('tall') };
 
 // Safari 는 <picture> 로 묶어도 <img> 에 적힌 그림부터 받기 시작해 가로와 세로를 모두 받는다. 그래서 여기서 하나만 골라 준다.
 const upright = matchMedia('(max-aspect-ratio: 1)');
@@ -62,8 +37,8 @@ export function Poster({ ref, leaving }: { ref: RefObject<HTMLDivElement | null>
   }, [ref, leaving]);
   return (
     <div className={cx(css.poster, loaded && css.loaded)} style={FLAT} ref={ref} aria-hidden="true">
-      {LAYERS.map((layer) => (
-        <img key={layer.wide.srcSet} className={layer.className} {...layer[shape]} alt="" />
+      {PICTURES[shape].map(({ layer, ...picture }) => (
+        <img key={layer} className={css[layer]} {...picture} alt="" />
       ))}
     </div>
   );

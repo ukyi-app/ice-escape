@@ -15,6 +15,8 @@ interface Props {
 export function Herd({ racers, matrices, sun }: Props) {
   const batches = useMemo(() => createHerdBatches(racers), [racers]);
   useEffect(() => batches.dispose, [batches]);
-  useFrame(({ camera, size }) => batches.place(matrices, camera as THREE.PerspectiveCamera, sun, size.height));
+  useFrame(({ camera, size, gl }) =>
+    batches.place(matrices, camera as THREE.PerspectiveCamera, sun, size.height * gl.getPixelRatio()),
+  );
   return <primitive object={batches.group} />;
 }

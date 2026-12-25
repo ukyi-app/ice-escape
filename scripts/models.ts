@@ -2,15 +2,21 @@
 // 모양의 정의(client/entities/animal/model)나 빚는 방법(lib/sculpt-models.ts)을 바꿨으면 다시 돌린다.
 import { MeshoptEncoder } from 'meshoptimizer/encoder';
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
-import type { BufferGeometry } from 'three';
+import { Box3, type BufferGeometry, Vector3 } from 'three';
 import { type Model, packModels, type Skin, SLOTS } from '../client/entities/animal/lib/model-file';
 import { type Parts, sculptAnimals, sculptSleds } from '../client/entities/animal/lib/sculpt-models';
 import { fuse } from '../client/shared/lib/three';
 
 const FILE = new URL('../client/entities/animal/assets/models.bin', import.meta.url).pathname;
 
-// 면을 줄이면서 겉면이 어긋나도 되는 정도(도형 크기에 대한 비율). 가까이서 볼 것부터 적는다.
-const LEVELS = [0.004, 0.012, 0.03];
+// 가까이서 볼 것부터 적는다.
+// error: 면을 줄이면서 겉면이 어긋나도 되는 정도(도형 크기에 대한 비율)
+// keep: 이보다 작은 조각(m)은 앞 단계 그대로 둔다. 눈과 코를 몸과 같은 만큼 줄이면 동그란 눈이 마름모가 된다.
+const LEVELS = [
+  { error: 0.004, keep: 0 },
+  { error: 0.012, keep: 0.25 },
+  { error: 0.03, keep: 0 },
+];
 const SHADE = 0.05;
 // 겉면이 그대로여도 결(normal)과 색이 달라지면 이만큼 어긋난 것으로 친다. 눈과 무늬가 뭉개지지 않게 색을 더 지킨다.
 const WEIGHTS = [0.25, 0.25, 0.25, 0.6, 0.6, 0.6];
@@ -36,6 +42,23 @@ function renumber(levels: Uint32Array[]) {
   return { points, levels: lists.map((list) => Uint16Array.from(list, (point) => place.get(point)!)) };
 }
 
+// 서로 이어진 면을 한 조각으로 보고, size 보다 작은 조각의 면과 나머지 면으로 나눈다.
+function split(index: Uint32Array, position: Float32Array, size: number): [small: number[], rest: number[]] {
+  // 색이나 결이 달라 따로 있는 점도 자리가 같으면 한 점으로 친다.
+  const owner = MeshoptSimplifier.generatePositionRemap(position, 3);
+  const find = (point: number): number => (owner[point] === point ? point : (owner[point] = find(owner[point]!)));
+  for (let i = 0; i < index.length; i += 3)
+    for (const next of [index[i + 1]!, index[i + 2]!]) owner[find(next)] = find(index[i]!);
+  const boxes = new Map<number, Box3>();
+  for (const point of index) {
+    const piece = find(point);
+    if (!boxes.has(piece)) boxes.set(piece, new Box3());
+    boxes.get(piece)!.expandByPoint(new Vector3().fromArray(position, point * 3));
+  }
+  const isSmall = (point: number) => Math.max(...boxes.get(find(point))!.getSize(new Vector3())) < size;
+  return [Array.from(index).filter(isSmall), Array.from(index).filter((point) => !isSmall(point))];
+}
+
 function skin(geometry: BufferGeometry): Skin {
   const [position, normal, color] = [
     floats(geometry, 'position'),
@@ -49,10 +72,21 @@ function skin(geometry: BufferGeometry): Skin {
   // 앞 단계에 남은 점만으로 다음 단계를 만들어, 모든 단계가 한 벌의 점을 나눠 쓴다.
   let index = faces(geometry);
   const { points, levels } = renumber(
-    LEVELS.map((error) => {
-      [index] = MeshoptSimplifier.simplifyWithAttributes(index, position, 3, traits, 6, WEIGHTS, null, 0, error, [
-        'Prune',
-      ]) as [typeof index, number];
+    LEVELS.map(({ error, keep }) => {
+      const [small, rest] = split(index, position, keep);
+      const [fewer] = MeshoptSimplifier.simplifyWithAttributes(
+        Uint32Array.from(rest),
+        position,
+        3,
+        traits,
+        6,
+        WEIGHTS,
+        null,
+        0,
+        error,
+        ['Prune'],
+      );
+      index = Uint32Array.from([...small, ...fewer]);
       return index;
     }),
   );
