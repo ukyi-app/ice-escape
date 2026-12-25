@@ -1,6 +1,6 @@
+import { randomSeed } from '@core/rng';
 import { FEWEST, fitSeats } from '@core/rules';
 import type { ReactNode } from 'react';
-import { nextSeed } from '@/entities/race';
 import { HostSeat, type HostSession, RoomInvite, Roster } from '@/features/host-room';
 import { useStore } from '@/shared/lib/store';
 import { Button, StartButton } from '@/shared/ui/button';
@@ -19,12 +19,17 @@ export function RoomLobby({ session, seats, picker }: Props) {
   const { invite, status, players, note, mine } = useStore(session.state);
   const start = () => {
     if (players.length < FEWEST) session.setNote(`참가자가 ${FEWEST}명 이상 모여야 해요.`);
-    else void session.startRace({ seed: nextSeed(), seats: fitSeats(seats, players.length) });
+    else void session.startRace({ seed: randomSeed(), seats: fitSeats(seats, players.length) });
   };
   return (
     <>
       <Slot at="left">
-        <Roster players={players} mine={mine} onKick={(id) => void session.kick(id)} />
+        <Roster
+          players={players}
+          mine={mine}
+          seat={<HostSeat session={session} />}
+          onKick={(id) => void session.kick(id)}
+        />
       </Slot>
       <Slot at="middle">
         <RoomInvite invite={invite} status={status} />
@@ -32,7 +37,6 @@ export function RoomLobby({ session, seats, picker }: Props) {
       <Slot at="right">
         <Note text={note} />
         {picker(players.length)}
-        <HostSeat session={session} />
         <StartButton big disabled={!invite} onClick={start}>
           출발!
         </StartButton>

@@ -7,6 +7,7 @@ const SHAPES = {
   expand: 'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
   shrink: 'M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5',
   guide: 'M12 6C9 4 6 4 2 5v14q6-2 10 1 4-3 10-1V5c-4-1-7-1-10 1v14',
+  plus: 'M12 5v14M5 12h14',
   close: 'M5 5l14 14M19 5 5 19',
   upload: 'M12 15V3m-5 5 5-5 5 5M4 14v6h16v-6',
   clear: 'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
