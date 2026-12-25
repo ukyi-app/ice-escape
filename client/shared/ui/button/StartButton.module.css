@@ -10,7 +10,8 @@
 }
 .start span {
   display: block;
-  padding-top: 0.15em;
+  /* 제목 글꼴은 글자가 줄의 위쪽에 붙어 있고, 좁힌 자간은 마지막 글자 뒤에도 붙는다. */
+  padding: 0.18em 0.04em 0 0;
 }
 .start::before {
   content: '';

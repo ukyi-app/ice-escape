@@ -2,7 +2,8 @@
 .go,
 .calm {
   min-height: 40px;
-  padding: 7px 15px 9px;
+  /* 본문 글꼴은 글자가 줄의 가운데보다 조금 위에 있다. */
+  padding: 8.5px 15px 7.5px;
   border-radius: 13px;
   color: #103457;
   font-weight: 800;

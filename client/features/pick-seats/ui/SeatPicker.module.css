@@ -20,6 +20,7 @@
 }
 .picker button {
   height: 36px;
+  padding-top: 1px;
   font-size: 17px;
   font-variant-numeric: tabular-nums;
 }
