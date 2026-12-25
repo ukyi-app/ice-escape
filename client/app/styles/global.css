@@ -1,0 +1,112 @@
+:root {
+  --ice: #eef7fb;
+  --deep: #06222f;
+  /* 아래 넷은 [data-surface='ice'] 가 밝은 바탕에 맞게 바꾼다. */
+  --mist: #9fc3d2;
+  --calm: #0f3747;
+  --focus: var(--rescue);
+  --round: 6px;
+  /* 멀리서 보는 큰 화면에서 글자와 판을 키우는 배율. 화면 부품이 zoom 으로 쓴다. */
+  --big: 1;
+  --danger: #ff3b2f;
+  --rescue: #ff7b00;
+  --on-rescue: #2a1200;
+  --gold: #ffc83d;
+  --silver: #d3dde4;
+  --bronze: #d98c4a;
+  /* 움직임은 모두 이 값을 쓴다. 누름과 색은 tap, 풍선 도움말은 pop, 창은 panel 이다. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --tap: 140ms;
+  --pop: 130ms;
+  --panel: 260ms;
+  --poster: 'Black Han Sans', 'Pretendard Variable', sans-serif;
+  color-scheme: dark;
+  color: var(--ice);
+  background: var(--deep);
+  font:
+    500 15px/1.5 'Pretendard Variable',
+    system-ui,
+    sans-serif;
+}
+@media (min-width: 1800px) and (min-height: 900px) {
+  :root {
+    --big: 1.2;
+  }
+}
+@media (min-width: 2300px) and (min-height: 1100px) {
+  :root {
+    --big: 1.45;
+  }
+}
+/* 얼음판처럼 밝은 바탕. 안에 놓인 글자와 단추가 이 색을 따른다. */
+[data-surface='ice'] {
+  --mist: #42627b;
+  --calm: #d2eef9;
+  --focus: #621ddd;
+  --round: 11px;
+  color-scheme: light;
+  color: #103457;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  word-break: keep-all;
+  scrollbar-color: #5183a0 transparent;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+[hidden] {
+  display: none !important;
+}
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+ul,
+ol {
+  list-style: none;
+}
+button,
+input,
+textarea {
+  color: inherit;
+  font: inherit;
+}
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+input,
+textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 2px solid #a7cede;
+  border-radius: 11px;
+  background: #fff;
+  transition:
+    border-color var(--tap) ease,
+    box-shadow var(--tap) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  input:not([type='range']):hover {
+    border-color: #6fb2cd;
+  }
+}
+:is(input, textarea):focus {
+  border-color: #1c6c98;
+}
+::placeholder {
+  color: #526d83;
+  opacity: 1;
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-iteration-count: 1 !important;
+  }
+}

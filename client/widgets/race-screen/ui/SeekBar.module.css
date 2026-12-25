@@ -1,0 +1,105 @@
+.bar {
+  zoom: var(--big);
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 1200px;
+  height: 66px;
+  margin: 0 auto;
+  padding: 0 22px 4px 12px;
+  border: 3px solid #0b3357;
+  border-radius: 22px;
+  background: #f4fdff;
+  box-shadow:
+    inset 0 -4px #a0dced,
+    0 4px 0 #0b3357;
+  pointer-events: auto;
+}
+.track {
+  /* 손잡이의 반지름만큼 양끝이 비므로, 눈금도 같은 만큼 안쪽에 그린다. */
+  --thumb: 24px;
+  position: relative;
+  flex: 1;
+  height: 48px;
+}
+.rail {
+  position: absolute;
+  right: calc(var(--thumb) / 2);
+  bottom: 10px;
+  left: calc(var(--thumb) / 2);
+  height: 10px;
+  border-radius: 6px;
+  background: #b4e2f3;
+}
+.done {
+  height: 100%;
+  border-radius: 6px;
+  background: #ffb31a;
+}
+.bell {
+  position: absolute;
+  bottom: -3px;
+  transform: translateX(-50%);
+  color: #b01710;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.bell::after {
+  content: '';
+  display: block;
+  width: 4px;
+  height: 16px;
+  margin: 2px auto 0;
+  border-radius: 2px;
+  background: var(--danger);
+}
+.track input {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  appearance: none;
+  cursor: pointer;
+  touch-action: none;
+}
+.track input::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 4px solid #0b3357;
+  border-radius: 50%;
+  background: #ffd23d;
+  appearance: none;
+}
+.track input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 4px solid #0b3357;
+  border-radius: 50%;
+  background: #ffd23d;
+}
+.time {
+  min-width: 6.2em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  text-align: right;
+}
+@media (max-width: 760px) {
+  .bar {
+    right: 8px;
+    bottom: 10px;
+    left: 8px;
+    gap: 8px;
+    padding: 0 12px 4px 8px;
+  }
+}

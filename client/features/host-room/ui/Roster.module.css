@@ -1,0 +1,71 @@
+.cap {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.cap b {
+  font-size: 20px;
+  font-weight: 900;
+}
+.cap em {
+  color: #0068a0;
+  font-style: normal;
+}
+.cap small {
+  color: var(--mist);
+}
+.list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 36px;
+  gap: 7px 6px;
+  height: calc(var(--list-height) + 26px);
+  padding: 7px;
+  overflow: auto;
+  border: 2px solid #a7cede;
+  border-radius: 13px;
+  background: #fff;
+  scrollbar-width: thin;
+}
+.list button {
+  display: grid;
+  grid-template-columns: 11px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 100%;
+  padding: 0 9px;
+  --depth: 2px;
+  border-radius: 9px;
+  text-align: left;
+}
+/* 누르면 내보내는 단추라 가리킬 때 붉어진다. */
+@media (hover: hover) and (pointer: fine) {
+  .list button:hover {
+    --face: #b3261e;
+    --shade: #8f1c15;
+    --side: #6b120d;
+    color: #fff;
+  }
+}
+.list i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+.list span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.list small {
+  font-size: 12px;
+}
+.off {
+  opacity: 0.6;
+}
+.none {
+  grid-column: 1 / -1;
+  padding: 3px 5px;
+  color: var(--mist);
+}

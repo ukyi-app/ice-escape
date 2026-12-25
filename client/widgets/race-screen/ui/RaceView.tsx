@@ -1,0 +1,99 @@
+import { SEATS } from '@core/rules';
+import { Canvas } from '@react-three/fiber';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { NeutralToneMapping } from 'three';
+import { localPlan, type RacePlan } from '@/entities/race';
+import { setScene, SoundButton } from '@/features/game-sound';
+import { cx } from '@/shared/lib/cx';
+import { createRaceRun } from '../model/race-run';
+import { RaceScene, SharedShapes } from '../scene/RaceScene';
+import { Board } from './Board';
+import { CheerBar, Cheers } from './Cheers';
+import { Clock } from './Clock';
+import { ControlBar } from './ControlBar';
+import { MiniMap } from './MiniMap';
+import { MyStatus } from './MyStatus';
+import { NameTags } from './NameTags';
+import { NewsFeed } from './NewsFeed';
+import css from './RaceScreen.module.css';
+import { Result } from './Result';
+import { SeekBar } from './SeekBar';
+import { Shouts } from './Shouts';
+import { ViewButton } from './ViewButton';
+import { Vignette } from './Vignette';
+
+const RATIO = { host: 2, phone: 1.75, soft: 1.25, min: 0.75 };
+const CAMERA = { fov: 48, near: 0.3, far: 1200 };
+const RENDERER = {
+  antialias: true,
+  powerPreference: 'high-performance',
+  toneMapping: NeutralToneMapping,
+  toneMappingExposure: 0.93,
+} as const;
+const WAITING = localPlan(
+  Array.from({ length: 24 }, () => ''),
+  SEATS,
+  6,
+);
+
+export interface RaceViewProps {
+  plan: RacePlan | null;
+  // 경기를 그만둔다. 참가자 폰에는 이 단추가 없다.
+  onQuit?: () => void;
+  // 결과 창에서 나간다.
+  onBack: () => void;
+  // 같은 명단으로 새 경기를 연다. 참가자 폰에는 이것과 onReplay 가 없다.
+  onRematch?: () => void;
+  onReplay?: () => void;
+}
+
+export default function RaceView({ plan, onQuit, onBack, onRematch, onReplay }: RaceViewProps) {
+  const run = useMemo(() => createRaceRun(plan ?? WAITING, plan === null), [plan]);
+  const tags = useRef<HTMLDivElement>(null);
+  const cheers = useRef<HTMLDivElement>(null);
+  // hud 전체를 구독하면 0.1초마다 3D 장면까지 다시 그린다.
+  const finished = useSyncExternalStore(run.hud.subscribe, () => run.hud.get().finished);
+  const phone = run.plan.me >= 0;
+  const [ratio, setRatio] = useState(() => Math.min(devicePixelRatio, phone ? RATIO.phone : RATIO.host));
+  const soften = useCallback(() => setRatio((r) => (r > RATIO.soft ? RATIO.soft : Math.min(r, RATIO.min))), []);
+  useEffect(() => () => setScene(null), []);
+  return (
+    <>
+      <div className={css.stage}>
+        <Canvas shadows="percentage" dpr={ratio} camera={CAMERA} gl={RENDERER}>
+          <SharedShapes />
+          <RaceScene key={run.plan.id} run={run} tags={tags} cheers={cheers} onSlow={soften} />
+        </Canvas>
+      </div>
+      {plan && (
+        <div key={plan.id} className={cx(css.hud, run.reel && css.replay)} data-surface="ice">
+          <Vignette run={run} />
+          <NameTags phone={phone} ref={tags} />
+          {!finished && (
+            <>
+              <Clock run={run} />
+              {phone ? <MyStatus run={run} /> : <Board run={run} />}
+              <NewsFeed run={run} />
+              <MiniMap run={run} raised={run.reel !== null} />
+              {onQuit ? (
+                <ControlBar run={run} onQuit={onQuit} />
+              ) : (
+                <div className={css.pad}>
+                  <CheerBar run={run} />
+                  <div className={css.tools}>
+                    <ViewButton run={run} />
+                    <SoundButton />
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+          {run.plan.live && <Cheers run={run} ref={cheers} />}
+          <Shouts run={run} />
+          {finished && <Result run={run} onBack={onBack} onRematch={onRematch} onReplay={onReplay} />}
+          {run.reel && <SeekBar run={run} reel={run.reel} />}
+        </div>
+      )}
+    </>
+  );
+}

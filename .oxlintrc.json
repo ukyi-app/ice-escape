@@ -1,0 +1,486 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "react", "jsx-a11y"],
+  "options": {
+    "typeAware": true,
+    "denyWarnings": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "env": {
+    "browser": true
+  },
+  "ignorePatterns": ["dist", "node_modules"],
+  "rules": {
+    "import/no-cycle": "error",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      {
+        "considerDefaultExhaustiveForUnions": true
+      }
+    ],
+    "eqeqeq": "error",
+    "react/react-in-jsx-scope": "off",
+    "unicorn/consistent-function-scoping": "off",
+    "typescript/no-unsafe-type-assertion": "off",
+    "typescript/consistent-return": "off",
+    "typescript/no-misused-spread": "off",
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "import/no-unassigned-import": [
+      "error",
+      {
+        "allow": ["**/*.css"]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["core/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../**", "@/**", "@server/**", "react", "react-dom", "three", "elysia", "bun", "node:*"],
+                "message": "core 는 순수한 규칙만 둔다. 화면도 서버도 모른다."
+              }
+            ]
+          }
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "Math",
+            "property": "random",
+            "message": "core 의 무작위는 시드가 있는 rng 만 쓴다."
+          },
+          {
+            "object": "Date",
+            "property": "now",
+            "message": "core 는 시계를 읽지 않는다. 시간은 인자로 받는다."
+          },
+          {
+            "object": "performance",
+            "property": "now",
+            "message": "core 는 시계를 읽지 않는다. 시간은 인자로 받는다."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["core/sim.ts", "core/road.ts"],
+      "rules": {
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "Math",
+            "property": "random",
+            "message": "core 의 무작위는 시드가 있는 rng 만 쓴다."
+          },
+          {
+            "object": "Date",
+            "property": "now",
+            "message": "core 는 시계를 읽지 않는다. 시간은 인자로 받는다."
+          },
+          {
+            "object": "performance",
+            "property": "now",
+            "message": "core 는 시계를 읽지 않는다. 시간은 인자로 받는다."
+          },
+          {
+            "object": "Math",
+            "property": "sin",
+            "message": "브라우저마다 끝자리가 달라 기기끼리 경기 결과가 갈린다."
+          },
+          {
+            "object": "Math",
+            "property": "cos",
+            "message": "브라우저마다 끝자리가 달라 기기끼리 경기 결과가 갈린다."
+          },
+          {
+            "object": "Math",
+            "property": "tan",
+            "message": "브라우저마다 끝자리가 달라 기기끼리 경기 결과가 갈린다."
+          },
+          {
+            "object": "Math",
+            "property": "asin",
+            "message": "브라우저마다 끝자리가 달라 기기끼리 경기 결과가 갈린다."
+          },
+          {
+            "object": "Math",
+            "property": "acos",
+            "message": "브라우저마다 끝자리가 달라 기기끼리 경기 결과가 갈린다."
+          },
+          {
+            "object": "Math",
+            "property": "atan",
+            "message": "브라우저마다 끝자리가 달라 기기끼리 경기 결과가 갈린다."
+          },
+          {
+            "object": "Math",
+            "property": "atan2",
+            "message": "브라우저마다 끝자리가 달라 기기끼리 경기 결과가 갈린다."
+          },
+          {
+            "object": "Math",
+            "property": "sinh",
+            "message": "브라우저마다 끝자리가 달라 기기끼리 경기 결과가 갈린다."
+          },
+          {
+            "object": "Math",
+            "property": "cosh",
+            "message": "브라우저마다 끝자리가 달라 기기끼리 경기 결과가 갈린다."
+          },
+          {
+            "object": "Math",
+            "property": "tanh",
+            "message": "브라우저마다 끝자리가 달라 기기끼리 경기 결과가 갈린다."
+          },
+          {
+            "object": "Math",
+            "property": "exp",
+            "message": "브라우저마다 끝자리가 달라 기기끼리 경기 결과가 갈린다."
+          },
+          {
+            "object": "Math",
+            "property": "expm1",
+            "message": "브라우저마다 끝자리가 달라 기기끼리 경기 결과가 갈린다."
+          },
+          {
+            "object": "Math",
+            "property": "log",
+            "message": "브라우저마다 끝자리가 달라 기기끼리 경기 결과가 갈린다."
+          },
+          {
+            "object": "Math",
+            "property": "log2",
+            "message": "브라우저마다 끝자리가 달라 기기끼리 경기 결과가 갈린다."
+          },
+          {
+            "object": "Math",
+            "property": "log10",
+            "message": "브라우저마다 끝자리가 달라 기기끼리 경기 결과가 갈린다."
+          },
+          {
+            "object": "Math",
+            "property": "log1p",
+            "message": "브라우저마다 끝자리가 달라 기기끼리 경기 결과가 갈린다."
+          },
+          {
+            "object": "Math",
+            "property": "pow",
+            "message": "브라우저마다 끝자리가 달라 기기끼리 경기 결과가 갈린다."
+          },
+          {
+            "object": "Math",
+            "property": "hypot",
+            "message": "브라우저마다 끝자리가 달라 기기끼리 경기 결과가 갈린다."
+          },
+          {
+            "object": "Math",
+            "property": "cbrt",
+            "message": "브라우저마다 끝자리가 달라 기기끼리 경기 결과가 갈린다."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["server/domain/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../**", "@/**", "elysia", "elysia/**", "bun", "node:*"],
+                "message": "domain 은 core 와 자기 자신만 안다."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["server/application/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/adapters/**", "@/**", "elysia", "elysia/**", "bun", "node:*"],
+                "message": "application 은 domain 과 자기 포트만 안다. 바깥은 포트로 부른다."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["server/adapters/driving/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/driven/**", "**/adapters/driven", "@/**"],
+                "message": "어댑터끼리는 서로 모른다. 연결은 main.ts 가 한다."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["server/adapters/driven/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/driving/**", "@/**", "elysia", "elysia/**"],
+                "message": "어댑터끼리는 서로 모른다. 연결은 main.ts 가 한다."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["client/shared/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/app/**",
+                  "@/pages/**",
+                  "@/widgets/**",
+                  "@/features/**",
+                  "@/entities/**",
+                  "@/app",
+                  "@/pages",
+                  "@/widgets",
+                  "@/features",
+                  "@/entities"
+                ],
+                "message": "shared 는 가장 아래 레이어라 위 레이어를 모른다."
+              },
+              {
+                "group": ["@server/**", "elysia", "elysia/**"],
+                "message": "화면은 서버 코드를 모른다. 통신은 shared/api 를 거친다."
+              },
+              {
+                "group": ["../../../**"],
+                "message": "slice 밖은 상대 경로 대신 @/ 로 가져온다."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["client/shared/api/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/app/**",
+                  "@/pages/**",
+                  "@/widgets/**",
+                  "@/features/**",
+                  "@/entities/**",
+                  "@/app",
+                  "@/pages",
+                  "@/widgets",
+                  "@/features",
+                  "@/entities"
+                ],
+                "message": "shared 는 가장 아래 레이어라 위 레이어를 모른다."
+              },
+              {
+                "group": ["@server/**", "elysia", "elysia/**"],
+                "message": "서버에서는 타입만 가져온다.",
+                "allowTypeImports": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["client/entities/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/app/**",
+                  "@/pages/**",
+                  "@/widgets/**",
+                  "@/features/**",
+                  "@/entities/**",
+                  "@/app",
+                  "@/pages",
+                  "@/widgets",
+                  "@/features",
+                  "@/entities"
+                ],
+                "message": "entities 는 자기보다 아래 레이어만 가져온다. 같은 레이어의 다른 slice 도 안 된다."
+              },
+              {
+                "group": ["@/pages/*/**", "@/widgets/*/**", "@/features/*/**", "@/entities/*/**"],
+                "message": "다른 slice 는 index.ts 가 내보낸 것만 쓴다."
+              },
+              {
+                "group": ["@server/**", "elysia", "elysia/**"],
+                "message": "화면은 서버 코드를 모른다. 통신은 shared/api 를 거친다."
+              },
+              {
+                "group": ["../../**"],
+                "message": "slice 밖은 상대 경로 대신 @/ 로 가져온다."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["client/features/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/app/**",
+                  "@/pages/**",
+                  "@/widgets/**",
+                  "@/features/**",
+                  "@/app",
+                  "@/pages",
+                  "@/widgets",
+                  "@/features"
+                ],
+                "message": "features 는 자기보다 아래 레이어만 가져온다. 같은 레이어의 다른 slice 도 안 된다."
+              },
+              {
+                "group": ["@/pages/*/**", "@/widgets/*/**", "@/features/*/**", "@/entities/*/**"],
+                "message": "다른 slice 는 index.ts 가 내보낸 것만 쓴다."
+              },
+              {
+                "group": ["@server/**", "elysia", "elysia/**"],
+                "message": "화면은 서버 코드를 모른다. 통신은 shared/api 를 거친다."
+              },
+              {
+                "group": ["../../**"],
+                "message": "slice 밖은 상대 경로 대신 @/ 로 가져온다."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["client/widgets/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/app/**", "@/pages/**", "@/widgets/**", "@/app", "@/pages", "@/widgets"],
+                "message": "widgets 는 자기보다 아래 레이어만 가져온다. 같은 레이어의 다른 slice 도 안 된다."
+              },
+              {
+                "group": ["@/pages/*/**", "@/widgets/*/**", "@/features/*/**", "@/entities/*/**"],
+                "message": "다른 slice 는 index.ts 가 내보낸 것만 쓴다."
+              },
+              {
+                "group": ["@server/**", "elysia", "elysia/**"],
+                "message": "화면은 서버 코드를 모른다. 통신은 shared/api 를 거친다."
+              },
+              {
+                "group": ["../../**"],
+                "message": "slice 밖은 상대 경로 대신 @/ 로 가져온다."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["client/pages/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/app/**", "@/pages/**", "@/app", "@/pages"],
+                "message": "pages 는 자기보다 아래 레이어만 가져온다. 같은 레이어의 다른 slice 도 안 된다."
+              },
+              {
+                "group": ["@/pages/*/**", "@/widgets/*/**", "@/features/*/**", "@/entities/*/**"],
+                "message": "다른 slice 는 index.ts 가 내보낸 것만 쓴다."
+              },
+              {
+                "group": ["@server/**", "elysia", "elysia/**"],
+                "message": "화면은 서버 코드를 모른다. 통신은 shared/api 를 거친다."
+              },
+              {
+                "group": ["../../**"],
+                "message": "slice 밖은 상대 경로 대신 @/ 로 가져온다."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["client/app/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/pages/*/**", "@/widgets/*/**", "@/features/*/**", "@/entities/*/**"],
+                "message": "다른 slice 는 index.ts 가 내보낸 것만 쓴다."
+              },
+              {
+                "group": ["@server/**", "elysia", "elysia/**"],
+                "message": "화면은 서버 코드를 모른다. 통신은 shared/api 를 거친다."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["core/**/*.test.ts", "server/**/*.test.ts", "client/**/*.test.ts"],
+      "rules": {
+        "no-restricted-imports": "off",
+        "no-restricted-properties": "off"
+      }
+    }
+  ]
+}

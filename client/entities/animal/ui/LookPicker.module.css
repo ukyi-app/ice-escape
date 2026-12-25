@@ -1,0 +1,69 @@
+.pick {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 10px 0;
+}
+.arrow {
+  display: grid;
+  place-items: center;
+  height: 64px;
+  padding: 0;
+  font-size: 18px;
+}
+.animal {
+  display: grid;
+  justify-items: center;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.animal canvas {
+  width: min(220px, 100%);
+  aspect-ratio: 6 / 5;
+  pointer-events: none;
+}
+.animal b {
+  font: 400 26px/1.2 var(--poster);
+}
+.sleds,
+.paints {
+  display: grid;
+  grid-column: 1 / -1;
+}
+.sleds {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.sleds button {
+  min-height: 42px;
+  padding: 0;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.paints {
+  grid-template-columns: repeat(6, 1fr);
+  justify-items: center;
+  gap: 8px 4px;
+}
+.paints button {
+  width: 36px;
+  height: 36px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #a7cede;
+  transition:
+    transform var(--tap) var(--ease-out),
+    box-shadow var(--tap) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .paints button:hover {
+    transform: scale(1.1);
+  }
+}
+.paints button:active {
+  transform: scale(0.92);
+}
+.paints button[aria-pressed='true'] {
+  box-shadow: 0 0 0 4px #12406b;
+}

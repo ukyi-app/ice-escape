@@ -1,0 +1,11 @@
+.logo {
+  position: relative;
+  z-index: 1;
+  font: 400 94px/1 var(--poster);
+  letter-spacing: -4px;
+  filter: drop-shadow(0 5px 0 #00436532);
+}
+.logo svg {
+  display: block;
+  width: 100%;
+}

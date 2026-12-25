@@ -1,0 +1,80 @@
+.race {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--deep);
+}
+.stage {
+  position: absolute;
+  inset: 0;
+  animation: appear 0.6s ease-out;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.bar {
+  zoom: var(--big);
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+/* 참가자 폰의 아래쪽 단추. 위 줄은 응원, 아래 줄은 시점과 소리다. */
+.pad {
+  zoom: var(--big);
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+  pointer-events: auto;
+}
+.tools {
+  display: flex;
+  gap: 6px;
+}
+.replay .bar {
+  bottom: 98px;
+}
+.vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 68%, rgb(255 24 14 / 0.6) 112%);
+  transition: opacity 0.1s linear;
+}
+.beating {
+  animation: beat 0.42s infinite alternate;
+}
+@keyframes beat {
+  to {
+    filter: opacity(0.55);
+  }
+}
+@media (max-width: 760px) {
+  .bar {
+    left: 8px;
+    right: 8px;
+    bottom: 10px;
+    justify-content: center;
+  }
+  .bar button {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  .pad {
+    right: 8px;
+    bottom: 10px;
+    left: 8px;
+    justify-items: center;
+  }
+}

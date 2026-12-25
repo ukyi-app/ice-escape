@@ -1,0 +1,20 @@
+.picker {
+  display: grid;
+  grid-template-columns: 1fr repeat(5, 31px);
+  align-items: center;
+  gap: 5px;
+  padding: 8px 9px 11px 13px;
+  border: 2px solid #14456c;
+  border-radius: 18px;
+  background: #f4fdff;
+}
+.picker b {
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 900;
+}
+.picker button {
+  height: 36px;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}

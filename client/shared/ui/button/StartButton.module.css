@@ -1,0 +1,40 @@
+.start {
+  position: relative;
+  width: 100%;
+  height: clamp(54px, 7.6vh / var(--big), 80px);
+  padding-top: 0.15em;
+  --depth: 5px;
+  border-width: 3px;
+  border-radius: 21px;
+  font: 400 clamp(28px, 4vh / var(--big), 40px)/1 var(--poster);
+  letter-spacing: -0.04em;
+}
+.start::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: 15px;
+  width: 8%;
+  height: 5px;
+  border-radius: 6px;
+  background: #fff9ce;
+  transform: skew(-25deg);
+}
+.start svg {
+  position: absolute;
+  top: calc(50% - 13px);
+  right: 8%;
+  width: 39px;
+  height: 26px;
+  fill: #7d3b06;
+}
+.big {
+  height: clamp(84px, 15.5vh / var(--big), 172px);
+  border-width: 4px;
+  border-radius: 28px;
+  --depth: 8px;
+  font-size: clamp(44px, 8vh / var(--big), 84px);
+}
+.big svg {
+  display: none;
+}

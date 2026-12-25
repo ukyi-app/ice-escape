@@ -1,0 +1,43 @@
+.shout {
+  position: absolute;
+  top: 25%;
+  left: 0;
+  right: 0;
+  padding: 0 12px;
+  text-align: center;
+  font: 400 clamp(40px, 8vw, 108px) / 1 var(--poster);
+  color: #fff;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.15em #0b3357;
+  text-shadow: 0 0.07em 0 #0b3357;
+  animation: stamp 2s cubic-bezier(0.2, 1, 0.4, 1) forwards;
+}
+.danger {
+  color: var(--danger);
+  -webkit-text-stroke-color: #fff;
+  text-shadow: 0 0.08em 0 #8f1417;
+}
+.rescue {
+  color: #ffd23d;
+  -webkit-text-stroke-color: #502d0e;
+  text-shadow: 0 0.07em 0 #502d0e;
+}
+.count {
+  top: 36%;
+  font-size: clamp(90px, 20vw, 230px);
+  animation-duration: 0.95s;
+}
+@keyframes stamp {
+  0% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+  12%,
+  90% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

@@ -1,0 +1,61 @@
+.mine {
+  zoom: var(--big);
+  position: absolute;
+  left: 50%;
+  bottom: 122px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 9px 22px 13px;
+  border: 3px solid #0b3357;
+  border-radius: 18px;
+  background: #f4fdff;
+  box-shadow:
+    inset 0 -4px #a0dced,
+    0 4px 0 #0b3357;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+.mine strong {
+  font: 400 44px/1 var(--poster);
+  font-variant-numeric: tabular-nums;
+}
+.state {
+  font-weight: 900;
+}
+.gap {
+  min-width: 7.4em;
+  font-variant-numeric: tabular-nums;
+}
+.safe .state {
+  color: #00703c;
+}
+.risk {
+  background: var(--danger);
+  box-shadow:
+    inset 0 -4px #b9170d,
+    0 4px 0 #0b3357;
+  color: #2b0301;
+}
+.out {
+  background: #d9e6ee;
+}
+.rescued {
+  background: #ffd23d;
+  box-shadow:
+    inset 0 -4px #ffad14,
+    0 4px 0 #0b3357;
+  color: #412002;
+}
+/* 가로로 눕힌 폰. 가운데에서 달리는 동물을 가리지 않게 바닥에 붙인다. */
+@media (max-height: 500px) {
+  .mine {
+    bottom: 12px;
+    padding: 5px 14px 9px;
+    font-size: 13px;
+  }
+  .mine strong {
+    font-size: 30px;
+  }
+}

@@ -1,0 +1,54 @@
+.wardrobe {
+  display: grid;
+  gap: 16px;
+}
+.names {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 7px 6px;
+  max-height: 130px;
+  padding: 6px;
+  overflow: auto;
+  border: 2px solid #a7cede;
+  border-radius: 13px;
+  background: #fff;
+  scrollbar-width: thin;
+}
+.names button {
+  display: grid;
+  grid-template-columns: 11px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 34px;
+  padding: 0 9px;
+  --depth: 2px;
+  border-radius: 9px;
+  text-align: left;
+}
+.names i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+.names span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.names small {
+  font-size: 12px;
+}
+.pick {
+  display: grid;
+  gap: 14px;
+}
+.none {
+  color: var(--mist);
+}
+@media (max-width: 480px) {
+  .names {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
