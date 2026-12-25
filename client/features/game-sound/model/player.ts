@@ -1,4 +1,3 @@
-import type { Tune } from '@/entities/race';
 import { createStore } from '@/shared/lib/store';
 import { EFFECTS, type SoundName } from '../lib/effects';
 import { createMusic, type Mood, type Music } from '../lib/music';
@@ -25,7 +24,7 @@ const readLevel = (fallback: Level): Level =>
 
 export const soundLevel = createStore<Level>('all');
 let engine: Engine | null = null;
-let scene: { mood: Mood; heat: number; tune: Tune } | null = null;
+let scene: { mood: Mood; heat: number } | null = null;
 let nextBeat = 0;
 
 function createEngine(): Engine {
@@ -51,7 +50,7 @@ function wake() {
   if (soundLevel.get() === 'off') return;
   if (!engine) {
     engine = createEngine();
-    if (scene) engine.music.set(scene.mood, scene.heat, scene.tune);
+    if (scene) engine.music.set(scene.mood, scene.heat);
   }
   applyLevel();
   if (engine.ctx.state !== 'running' && !document.hidden)
@@ -93,12 +92,11 @@ export function playSound(name: SoundName) {
   if (audible()) EFFECTS[name](engine!.voices, engine!.ctx.currentTime, 0);
 }
 
-// 배경음악의 분위기와 곡. null 이면 멈춘다.
-export function setScene(mood: Mood | null, heat = 0, tune: Tune = 'festival') {
-  if (scene?.mood === mood && scene?.heat === heat && scene?.tune === tune) return;
-  scene = mood && { mood, heat, tune };
-  if (scene) engine?.music.set(scene.mood, scene.heat, scene.tune);
-  else engine?.music.stop();
+// 배경음악의 분위기. null 이면 멈춘다.
+export function setScene(mood: Mood | null, heat = 0) {
+  if (scene?.mood === mood && scene?.heat === heat) return;
+  scene = mood && { mood, heat };
+  if (scene) engine?.music.set(scene.mood, scene.heat);
   applyLevel();
 }
 
