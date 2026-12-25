@@ -97,7 +97,9 @@ export function createStage(run: RaceRun, shadow: number): Stage {
   function bringShip(dt: number) {
     const { sim } = crew;
     if (sim.finish === Infinity) return markers.setGoal(null, 0);
-    markers.setGoal(course.sample(sim.finish), half(sim.finish) * 2);
+    // 얼음이 다 무너지면 그 위에 그려 둔 결승선도 함께 사라진다.
+    if (sim.front > sim.finish) markers.setGoal(null, 0);
+    else markers.setGoal(course.sample(sim.finish), half(sim.finish) * 2);
     arrived = Math.min(1, arrived + dt / SHIP.time);
     const away = (1 - arrived) ** 3 * SHIP.from;
     const { x, z, dx, dz } = course.sample(sim.finish + sim.parking + SHIP.gap + away);
@@ -129,9 +131,8 @@ export function createStage(run: RaceRun, shadow: number): Stage {
       if (sim.over && doneAt < 0) doneAt = clock;
       for (const event of run.fresh) {
         burst(event);
-        if (event.type !== 'bell') continue;
-        cut = null;
-        director.jolt();
+        if (event.type === 'bell') cut = null;
+        if (event.type === 'bell' || event.type === 'crumble') director.jolt();
       }
       ice.uniforms.uTime.value = clock;
       ice.uniforms.uFront.value = sim.front;
@@ -139,7 +140,7 @@ export function createStage(run: RaceRun, shadow: number): Stage {
       bringShip(dt);
       const view = run.view();
       const followed = typeof view === 'object' ? view.follow : -1;
-      const frame = { clock, dt, eye: camera.position, followed, front: sim.front, doneAt };
+      const frame = { clock, dt, eye: camera.position, followed, front: sim.front };
       placeRunners(frame);
       placeThings(frame);
       fx.resize(height);

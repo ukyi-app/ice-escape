@@ -4,7 +4,6 @@ import { ACTION_INFO } from '@/entities/action';
 import type { RacePlan } from '@/entities/race';
 import { playSound } from '@/features/game-sound';
 import { createStore, type Store } from '@/shared/lib/store';
-import { rideOf } from './ride';
 
 export const NEWS_MS = 3700;
 const MAX_NEWS = 5;
@@ -48,6 +47,7 @@ export function createCommentary({ racers, me }: RacePlan, simNow: () => Sim): C
   let toldAt = -Infinity;
   let bumpedAt = -Infinity;
   let shipAt = Infinity;
+  let crumbling = false;
   const nameOf = (id: number) => racers[id]!.name;
 
   function post(who: string, text: string, icon: Action | null = null, tone: News['tone'] = 'plain') {
@@ -124,11 +124,14 @@ export function createCommentary({ racers, me }: RacePlan, simNow: () => Sim): C
         case 'finish':
           playSound(event.place === 1 ? 'win' : 'finish');
           return post(nameOf(event.runner), `${event.place}등으로 구조선 도착`, null, 'good');
-        case 'splash': {
-          const ride = rideOf(simNow().runners[event.runner]!);
+        case 'crumble':
+          playSound('crack');
+          if (!crumbling) say('다 무너진다!', 'danger');
+          crumbling = true;
+          return;
+        case 'splash':
           playSound('splash');
-          return post(nameOf(event.runner), `배 대신 ${ride === 'whale' ? '고래를' : '튜브를'} 탔다`, ride, 'bad');
-        }
+          return post(nameOf(event.runner), '배를 놓치고 풍덩', null, 'bad');
         case 'pick':
       }
     },
@@ -144,6 +147,7 @@ export function createCommentary({ racers, me }: RacePlan, simNow: () => Sim): C
       toldAt = -Infinity;
       bumpedAt = -Infinity;
       shipAt = Infinity;
+      crumbling = false;
     },
   };
 }

@@ -13,6 +13,7 @@ export const MAX_BELLS = 6;
 export const FIRST_BELL = 13; // 출발한 뒤 첫 종까지(초)
 export const BELL_GAP = 9; // 종과 종 사이(초)
 export const WARN = 3.5; // 종이 울리기 전 경고 시간(초)
+export const BOARDING = { wait: 0.6, each: 0.22, time: 0.9 }; // 구조선에 등수대로 올라타는 박자(초)
 
 export const ACTIONS = {
   whale: { time: 1.5, reach: 34 },

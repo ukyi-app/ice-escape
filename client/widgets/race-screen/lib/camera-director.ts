@@ -9,6 +9,7 @@ import { POSTER } from './poster-size';
 
 const COLLAPSE = 2.2; // 종이 울린 뒤 무너지는 자리를 비추는 시간(초)
 const TO_DECK = 1.1; // 배에 오르는 모습을 옆에서 비추다가 갑판으로 다가가는 시간(초)
+const TO_LEFT = 1; // 배를 놓친 사람들에게 다가가는 시간(초)
 const PORTRAIT = 1.35; // 세로 화면에서 좌우가 잘리지 않게 시야각을 넓히는 배수
 
 const WIDEST = POSTER.wide.width / POSTER.wide.height;
@@ -97,21 +98,30 @@ export function createCameraDirector({ run, course, ship, half }: World) {
       return { name: 'count', key: 'count', fov: 48 };
     }
     if (phase === 'done') {
-      const since = clock - doneAt - ceremony(sim).hold;
-      const near = smooth(since / TO_DECK);
-      const around = 0.55 + Math.sin(Math.max(0, since) * 0.22) * 0.5;
+      const { hold } = ceremony(sim);
+      const since = run.now().t - sim.endedAt - hold;
+      const missed = sim.crumbleAt < Infinity;
+      // 배를 놓친 사람들을 비추던 카메라는 갑판과 반대쪽을 보고 있어, 돌아가지 않고 장면을 바꾼다.
+      const near = missed ? Number(since > 0) : smooth(since / TO_DECK);
+      const around = 0.55 + Math.sin(Math.max(0, clock - doneAt - hold) * 0.22) * 0.5;
       const tall = aspect < 1;
       const more = Math.max(0, sim.seats - 3);
       const back = tall ? 15 + more * 2.5 : 12.5 + more;
-      // 배를 놓친 사람이 있으면 배 옆 바다까지 담는다.
-      const missed = sim.order.length > sim.seats;
-      const beside = sim.finish + sim.parking + (missed ? (tall ? 10 : 6) : 1);
-      put(wantEye, beside, tall ? 44 : 27, tall ? 15 : 12);
-      put(wantLook, beside, missed ? 4 : 0, missed ? 0.5 : 2.5);
+      // 배에 오르는 모습을 옆에서 비추다가, 놓친 사람이 있으면 배 쪽에서 그 얼굴과 뒤에서 무너져 오는 얼음을 마주 본다.
+      const left = smooth(1 - (sim.crumbleAt - run.now().t) / TO_LEFT);
+      const mix = (from: number, to: number) => from + (to - from) * left;
+      const beside = sim.finish + sim.parking + 1;
+      put(
+        wantEye,
+        mix(beside, sim.finish + (tall ? 25 : 14)),
+        mix(tall ? 44 : 27, 3),
+        mix(tall ? 15 : 12, tall ? 9.5 : 5.2),
+      );
+      put(wantLook, mix(beside, sim.finish - 3), 0, mix(2.5, 0.8));
       // 시상대 아래쪽을 바라봐, 화면 아래에 뜨는 결과 창 위로 뽑힌 사람이 다 보이게 한다.
       wantLook.lerp(ship.group.localToWorld(spot.set(3.4, tall ? 4.4 : 2.7, 0)), near);
       wantEye.lerp(ship.group.localToWorld(spot.set(4 + Math.cos(around) * back, 7.6, Math.sin(around) * back)), near);
-      return { name: 'done', key: 'done', fov: 48 - near * 8 };
+      return { name: 'done', key: missed && near ? 'deck' : 'done', fov: 48 - near * 8 };
     }
     if (typeof view === 'object') {
       const r = sim.runners[view.follow]!;

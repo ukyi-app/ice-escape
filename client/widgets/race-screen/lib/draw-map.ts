@@ -83,7 +83,7 @@ export function createMapPainter(course: Course, racers: RacePlan['racers']) {
     road(gone, end, NAVY, ROAD + 4);
     road(gone, end, '#fff', ROAD);
 
-    if (sim.bellAt < Infinity && Number.isFinite(sim.cut)) {
+    if (sim.t > 0 && sim.bellAt < Infinity) {
       const [a, b] = [toMap(sim.cut, -ROAD), toMap(sim.cut, ROAD)];
       pen.beginPath();
       pen.moveTo(a.x, a.y);

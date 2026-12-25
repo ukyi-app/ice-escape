@@ -12,6 +12,7 @@ export type SoundName =
   | 'finish'
   | 'win'
   | 'heart'
+  | 'crack'
   | 'splash';
 
 const chime = ({ tone }: Voices, notes: readonly number[], at: number, gap: number, hold: number, gain: number) =>
@@ -79,6 +80,21 @@ export const EFFECTS: Record<SoundName, (voices: Voices, at: number, power: numb
   bump({ tone, hiss }, at) {
     tone({ type: 'triangle', from: 230, to: 110, gain: 0.16, hold: 0.07, at });
     hiss({ type: 'lowpass', from: 900, to: 300, gain: 0.12, hold: 0.09, at });
+  },
+  crack({ tone, hiss }, at) {
+    tone({ from: 96, to: 42, gain: 0.4, hold: 0.3, at });
+    hiss({ type: 'lowpass', from: 1100, to: 120, q: 0.6, gain: 0.5, hold: 0.45, at });
+    for (let i = 0; i < 3; i++)
+      hiss({
+        type: 'bandpass',
+        from: 2400 + Math.random() * 2600,
+        to: 700,
+        q: 3,
+        gain: 0.3,
+        hold: 0.08,
+        attack: 0.002,
+        at: at + i * 0.05 + Math.random() * 0.03,
+      });
   },
   splash({ tone, hiss }, at) {
     tone({ from: 320, to: 70, gain: 0.2, hold: 0.18, at });

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createPlayback } from './playback';
 import { seedFrom } from './rng';
-import { ACTIONS, fitSeats, MAX_PLAYERS, MAX_SEATS, minPlayers, SEATS, WARN } from './rules';
+import { ACTIONS, BOARDING, fitSeats, MAX_PLAYERS, MAX_SEATS, minPlayers, SEATS, WARN } from './rules';
 import { createSim, DT, type GameEvent, type Sim } from './sim';
 
 const TIME_LIMIT = 150; // 어떤 경기든 이 안에 끝나야 한다(초)
@@ -105,20 +105,48 @@ test('경고가 뜬 때 탈락선에 걸려 있던 인원만으로는 몇 명이
   }
 });
 
-test('마지막 질주에는 자리보다 많은 사람이 남기도 하고, 못 탄 사람은 얼음 너머 바다에 떨어져 멈춘다', () => {
+test('마지막 질주에는 자리보다 많은 사람이 남기도 하고, 못 탄 사람은 배 앞에 멈춰 섰다가 얼음과 함께 빠진다', () => {
   let missed = 0;
-  for (let seed = 0; seed < 30; seed++) {
-    const sim = createSim({ count: 24, seats: SEATS, seed });
-    createPlayback(sim, () => {}).advance(24 * 3600);
-    for (const r of sim.runners) {
-      if (!r.missed) continue;
-      missed++;
-      expect(r.s).toBeGreaterThan(sim.finish + sim.parking);
-      expect(r.air).toBeNull();
-      expect(r.v).toBe(0);
+  for (const count of [24, MAX_PLAYERS]) {
+    for (let seed = 0; seed < 20; seed++) {
+      const sim = createSim({ count, seats: SEATS, seed });
+      const fell: number[] = [];
+      createPlayback(sim, (events) => {
+        for (const e of events) if (e.type === 'splash') fell.push(e.runner);
+      }).advance(24 * 3600);
+      const late = sim.runners.filter((r) => r.missed);
+      expect(fell.toSorted((a, b) => a - b)).toEqual(late.map((r) => r.id));
+      // 뽑힌 사람이 배에 오르기 전에는 그 발밑이 무너지지 않는다.
+      if (late.length) expect(sim.crumbleAt).toBeGreaterThan(sim.endedAt + BOARDING.wait + BOARDING.each * SEATS);
+      else expect(sim.crumbleAt).toBe(Infinity);
+      const ship = sim.finished.at(-1)!.s;
+      for (const r of late) {
+        missed++;
+        expect(r.s).toBeLessThan(ship);
+        expect(r.v).toBe(0);
+        for (const o of late) if (o !== r) expect(Math.hypot(o.s - r.s, o.lat - r.lat)).toBeGreaterThan(1.5);
+      }
     }
   }
   expect(missed).toBeGreaterThan(30);
+});
+
+test('탈락선은 모두의 뒤에서 출발해, 경고가 뜨기 전에 무리를 따라잡는다', () => {
+  for (const count of [minPlayers(SEATS), 8, 24, 60, MAX_PLAYERS]) {
+    for (let seed = 0; seed < 10; seed++) {
+      const sim = createSim({ count, seats: SEATS, seed });
+      expect(sim.keep()).toBe(count);
+      let before = sim.cut;
+      while (sim.bellAt < Infinity) {
+        const { bell } = sim;
+        sim.step();
+        // 선이 건너뛰어 갑자기 누가 걸리는 일이 없다.
+        if (sim.bell === bell && sim.bellAt < Infinity) expect(Math.abs(sim.cut - before)).toBeLessThan(1.5);
+        before = sim.cut;
+        if (sim.t < 2) expect(sim.keep()).toBe(count);
+      }
+    }
+  }
 });
 
 test('뽑힌 사람은 비워 둔 얼음 안에 등수대로 겹치지 않고 선다', () => {
