@@ -1,0 +1,29 @@
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  padding: 8px 9px 11px;
+  border: 2px solid #14456c;
+  border-radius: 18px;
+  background: #f4fdff;
+}
+.tabs button {
+  min-height: 44px;
+  padding: 2px 0 0;
+  font-size: 17px;
+  font-weight: 900;
+}
+.top {
+  display: none;
+}
+/* 좁은 화면에서는 명단이 길어 아래쪽 단추가 멀다. 방에 들어오려는 폰이 바로 찾게 맨 위에 둔다. */
+@media (max-width: 760px) {
+  .top {
+    display: grid;
+    width: min(100%, 420px);
+    margin-top: 14px;
+  }
+  .side {
+    display: none;
+  }
+}

@@ -1,0 +1,36 @@
+.title {
+  margin-bottom: clamp(8px, 1.4vh / var(--big), 16px);
+  font: 400 20px/1.2 var(--poster);
+}
+.steps {
+  display: grid;
+  gap: 12px;
+  counter-reset: step;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+  counter-increment: step;
+}
+.steps li::before {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #12406b;
+  color: #fff;
+  font: 400 17px/1 var(--poster);
+  content: counter(step);
+}
+.code {
+  /* 싱글플레이의 뽑을 인원과 시드 칸을 합친 높이. 같아야 오갈 때 위의 단추가 제자리에 있다. */
+  min-height: calc(98px + var(--gap));
+  align-content: center;
+  padding: 12px 14px 16px;
+  border: 2px solid #14456c;
+  border-radius: 18px;
+  background: #f4fdff;
+}

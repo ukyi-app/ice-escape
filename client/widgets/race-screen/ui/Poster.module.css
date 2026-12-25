@@ -1,0 +1,52 @@
+.poster {
+  /* 출발선 뒤로 뻗은 길이 멀리 모이는 점. 여기서부터 커지면 그 길을 달려오는 것처럼 보인다. */
+  --far: calc(50% - var(--size) * 0.23) calc(50% - var(--size) * 0.228);
+  /* 그림의 높이. 그림보다 납작한 창에서는 가로에 맞추느라 창보다 높아진다. */
+  --size: max(100vh, var(--flat) * 100vw);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+/* 가운데를 두고 넘치는 쪽이 잘린다. 3D 카메라도 똑같이 맞춘다(camera-director 의 fit). */
+.poster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition:
+    opacity 0.3s linear var(--turn, 0ms),
+    transform var(--time, 0ms) var(--ease-out) var(--turn, 0ms);
+}
+.poster .ice {
+  --time: 800ms;
+}
+.poster .herd {
+  /* 처음부터 확 튀어나오지 않고 미끄러져 오는 것이 보이게, 단추보다 고르게 느려진다. */
+  --ease-out: cubic-bezier(0.25, 0.7, 0.35, 1);
+  --time: 1000ms;
+  --turn: 140ms;
+  transform-origin: var(--far);
+}
+.poster:not(.loaded) img,
+:global([data-veiled]) .poster img {
+  opacity: 0;
+}
+.poster:not(.loaded) .ice,
+:global([data-veiled]) .poster .ice {
+  transform: translateY(14%);
+}
+.poster:not(.loaded) .herd,
+:global([data-veiled]) .poster .herd {
+  transform: scale(0.35);
+}
+@media (max-aspect-ratio: 1) {
+  .poster {
+    --far: calc(50% - 16vh) 34.3%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .poster img {
+    transform: none !important;
+  }
+}

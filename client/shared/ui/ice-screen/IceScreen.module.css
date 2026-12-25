@@ -24,8 +24,37 @@
   height: max(190px, 31%);
   filter: drop-shadow(0 -5px 10px #00365438);
 }
-.form {
-  display: contents;
+/* 앱이 열릴 때(index.html 의 data-veiled 가 걷힐 때) 바다, 로고, 판, 단추가 차례로 떠오른다.
+   transition 이라서 그 뒤에 새로 놓이는 판은 기다리지 않고 바로 나온다. */
+.screen > * {
+  transition:
+    opacity var(--enter) var(--ease-out) var(--turn, 200ms),
+    translate var(--enter) var(--ease-out) var(--turn, 200ms);
+}
+:global([data-veiled]) .screen > * {
+  opacity: 0;
+  translate: 0 var(--from, 26px);
+}
+.screen > .sea {
+  --turn: 0ms;
+  --from: 45%;
+}
+.screen > .head {
+  --turn: 90ms;
+}
+.screen > .left {
+  --turn: 180ms;
+}
+.screen > .middle {
+  --turn: 270ms;
+}
+.screen > .right {
+  --turn: 360ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :global([data-veiled]) .screen > * {
+    translate: none;
+  }
 }
 .head {
   grid-area: head;
@@ -66,8 +95,9 @@
   padding: 22px 32px 30px;
 }
 .right {
+  --gap: clamp(12px, 1.7vh / var(--big), 20px);
   grid-area: right;
-  gap: clamp(12px, 1.7vh / var(--big), 20px);
+  gap: var(--gap);
 }
 .tight {
   display: none;

@@ -1,85 +1,85 @@
 import { cx } from '../../lib/cx';
 import css from './Logo.module.css';
+import penguin from './penguin.webp';
 
 const TITLE = '빙하 탈출';
+const NAVY = '#12406b';
 
-function Penguin() {
-  return (
-    <g
-      transform="translate(282 55) rotate(-10)"
-      stroke="#0b3357"
-      strokeWidth="4"
-      strokeLinejoin="round"
-      strokeLinecap="round"
+interface Letter {
+  letter: string;
+  x: number;
+  y: number;
+  turn: number;
+  wide: number;
+  tall: number;
+  // 글자 위를 덮은 눈. 아랫변이 물결진다.
+  snow: string;
+}
+
+const DRIFTS = [
+  'M-60-110H60V-52q-8 9-16 1-8-9-17 2-7 13-18 2-6-8-14 1-9 12-19 0-8-8-18 1-9 6-18-3Z',
+  'M-60-110H60V-55q-10-6-18 3-9 11-19 1-8-8-17 2-6 12-17 3-9-9-18-1-9 9-17 0-7-6-14-1Z',
+] as const;
+const LETTERS: readonly Letter[] = [
+  { letter: '빙', x: 96, y: 190, turn: -4, wide: 1.06, tall: 1, snow: DRIFTS[0] },
+  { letter: '하', x: 185, y: 186, turn: 3, wide: 1.06, tall: 1, snow: DRIFTS[1] },
+  { letter: '탈', x: 292, y: 190, turn: -3, wide: 1.1, tall: 1.08, snow: DRIFTS[0] },
+  { letter: '출', x: 383, y: 187, turn: 4, wide: 1.1, tall: 1.08, snow: DRIFTS[1] },
+];
+
+interface LettersProps {
+  // 이만큼 내려 그린다.
+  down?: number;
+  fill?: string;
+  // 같은 색으로 두르는 테두리의 굵기
+  outline?: number;
+}
+
+function Letters({ down = 0, fill, outline }: LettersProps) {
+  return LETTERS.map(({ letter, x, y, turn, wide, tall }) => (
+    <text
+      key={letter}
+      transform={`translate(${x} ${y + down}) rotate(${turn}) scale(${wide} ${tall})`}
+      fill={fill}
+      stroke={outline ? fill : undefined}
+      strokeWidth={outline}
     >
-      <path d="M-109 30h53m-86 12h105m-41-24h37m-33 35h74" stroke="white" strokeWidth="5" />
-      <path d="M-22 2Q-53-11-65-1T-113-9l9 17-15 7q25 14 50 3t45 3" fill="#ff4928" />
-      <path d="M-33 6Q-48-5-69 5t-32-3" fill="none" stroke="#ff9852" strokeWidth="5" />
-      <path d="M-49 40h101l-6 11h-83z" fill="#579bb6" />
-      <path d="M-68 50H52q17 0 21-14 1-5 7-4 7 3 2 12Q75 61 50 61H-62Z" fill="#bdefff" />
-      <path d="M-65 32h110q13 0 17-9l10 5q-4 16-26 16H-59Z" fill="#fe781a" />
-      <path d="M-54 36h87" stroke="#ffce4d" />
-      <path d="M26-6q17 7 28-6 12-12 11 2Q63 12 29 22" fill="#15527a" />
-      <path d="M-35-9q-1-40 36-40 36 1 36 36 13 20 0 45l-58 1Q-43 19-35-9Z" fill="#143a60" />
-      <path
-        d="M-28-19Q-20-45 5-31q23-9 27 16 2 10-5 17 19 14 6 29h-53q-9-14 2-24-15-9-10-26"
-        fill="#fff"
-        stroke="none"
-      />
-      <path d="M-24 21q14 9 54 3l2 7h-51z" fill="#d0edff" stroke="none" />
-      <path d="M-33 4Q-72 9-61 23q12 9 36-5" fill="#1c5278" />
-      <path d="M-32-3Q-6 9 30 1l4 10q-30 8-64-1Z" fill="#ff4823" />
-      <path d="M-19 4Q3 10 23 6" stroke="#ff9559" strokeWidth="3" fill="none" />
-      <path d="M30 31q-5-16 8-18 11-1 10 13l-2 6zM-2 32q-4-14 5-16 10-3 13 16z" fill="#ffb323" />
-      <path d="M-6-18v5m27-5v5" strokeWidth="6" />
-      <path d="M1-8q7-10 15-1L9-2Z" fill="#ffb326" strokeWidth="2.4" />
-      <path d="M-19-9h5m40-1h2" stroke="#ff947e" strokeWidth="5" />
-      <path d="M-24-31q6-10 21-11" stroke="#387198" fill="none" />
-    </g>
-  );
+      {letter}
+    </text>
+  ));
 }
 
 export function Logo({ className }: { className?: string }) {
   return (
     <h1 className={cx(css.logo, className)} aria-label={TITLE}>
-      <svg viewBox="0 0 440 232" aria-hidden="true">
+      <svg viewBox="40 -3 400 228" textAnchor="middle" strokeLinejoin="round" aria-hidden="true">
         <defs>
-          <linearGradient id="snowLetters" x2="0" y2="1">
-            <stop offset="0.48" stopColor="white" />
-            <stop offset="0.49" stopColor="#d5f8ff" />
-            <stop offset="1" stopColor="#9ceeff" />
-          </linearGradient>
-          <path id="spark" d="M0-18Q2-2 12 0 2 2 0 18-2 2-12 0-2-2 0-18" />
+          <clipPath id="logo-behind">
+            <path d="M210-80H440V148L210 170Z" />
+          </clipPath>
+          <clipPath id="logo-letters">
+            <Letters />
+          </clipPath>
+          {/* 글자에서 조금 올린 글자를 빼고 남는 아랫변. 테두리를 둘러 획 사이 좁은 틈에는 남지 않게 한다. */}
+          <mask id="logo-underside" maskUnits="userSpaceOnUse" x="0" y="30" width="490" height="230">
+            <Letters fill="#fff" />
+            <Letters fill="#000" outline={9} down={-10.5} />
+          </mask>
         </defs>
-        <g fill="#fff">
-          <use href="#spark" transform="translate(98 95) scale(.85)" />
-          <use href="#spark" transform="translate(120 69) scale(.4)" />
-          <use href="#spark" transform="translate(365 40) scale(.66)" />
-          <use href="#spark" transform="translate(399 95)" />
-          <path d="M44 144 15 103l24 4 15 30m-11 22-33-9-4-16zM378 129l47-27-12 34-34 8" />
-          <path fill="#65dbfa" d="M49 139 23 109l14 2zM383 140l34-29-9 20zM33 151 12 142l2 6z" />
+        {/* 게임 속 펭귄을 그린 그림. 글자 뒤에서 고개를 내민다. */}
+        <g clipPath="url(#logo-behind)">
+          <image href={penguin} x="236" y="0" width="142" height="211" transform="rotate(6 305 80)" />
         </g>
-        <Penguin />
-        <g transform="rotate(-5 220 146) skewX(-5)" textAnchor="middle" strokeLinejoin="round" paintOrder="stroke">
-          {[12, 6, 0].map((dy) => (
-            <text
-              key={dy}
-              x="233"
-              y={189 + dy}
-              textLength="353"
-              lengthAdjust="spacingAndGlyphs"
-              fill={dy ? '#0085be' : 'url(#snowLetters)'}
-              stroke={dy === 6 ? '#0085be' : '#0b3357'}
-              strokeWidth={dy === 12 ? 15 : dy === 6 ? 5 : 10}
-            >
-              {TITLE}
-            </text>
-          ))}
-        </g>
-        <g fill="white">
-          <use href="#spark" transform="translate(57 143) scale(.7)" />
-          <use href="#spark" transform="translate(383 174) scale(.65)" />
-          <use href="#spark" transform="translate(195 180) scale(.4)" />
+        <g transform="rotate(-4 220 146)">
+          <Letters fill={NAVY} outline={14} down={11} />
+          <Letters fill={NAVY} outline={14} />
+          <Letters fill="#86d6f4" />
+          <rect x="0" y="30" width="490" height="230" fill="#3fa9da" mask="url(#logo-underside)" />
+          <g clipPath="url(#logo-letters)" fill="#fff">
+            {LETTERS.map(({ letter, x, y, turn, tall, snow }) => (
+              <path key={letter} d={snow} transform={`translate(${x} ${y}) rotate(${turn}) scale(1 ${tall})`} />
+            ))}
+          </g>
         </g>
       </svg>
     </h1>

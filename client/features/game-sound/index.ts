@@ -1,2 +1,2 @@
-export { playSound, setScene, setTension, watchFirstTouch } from './model/player';
+export { playSound, setScene, setTension, startSound } from './model/player';
 export { SoundButton } from './ui/SoundButton';

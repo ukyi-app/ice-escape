@@ -2,6 +2,7 @@ import { WARN } from '@core/rules';
 import type { Runner } from '@core/sim';
 import * as THREE from 'three';
 import { iconHref } from '@/entities/action';
+import { ceremony } from '../model/ceremony';
 import type { RaceRun } from '../model/race-run';
 import type { Stage } from './stage';
 
@@ -10,7 +11,7 @@ const ABOVE = 2.35; // 발밑에서 이름표까지의 높이(m)
 const LINE_GAP = 23; // 이름표끼리 세로로 이만큼은 떨어진다(px).
 const TIGHT_GAP = 17; // 이미 떠 있던 이름표는 이만큼 가까워질 때까지 남긴다(px).
 const HOLD = 0.5; // 이름을 보여 줄 순서에서 밀려나도 이만큼은 더 남긴다(초)
-const NEAR_CUT = { cut: 9, other: 3 }; // 탈락선 위아래로 먼저 이름을 보여 줄 인원
+const NEAR_CUT = { cut: 9, other: 3 }; // 탈락 예정인 선의 위아래로 먼저 이름을 보여 줄 인원
 
 // 이름표는 layer 의 자식으로 놓여 있고, 매 프레임 누구를 가리킬지와 위치를 바꾼다.
 // 겹치면 먼저 고른 사람만 보여 준다.
@@ -37,7 +38,12 @@ export function createTagPlacer(run: RaceRun, stage: Stage) {
   }
 
   function* candidates(): Iterable<Runner | undefined> {
-    if (sim.over) return yield* sim.finished;
+    if (sim.over) {
+      yield* sim.finished;
+      // 갑판을 비출 때는 바다에 빠진 사람의 이름이 갑판에 겹친다.
+      if (sim.t - sim.endedAt < ceremony(sim).hold) yield* sim.order;
+      return;
+    }
     const now = view();
     if (typeof now === 'object') yield sim.runners[now.follow];
     const keep = sim.keep();

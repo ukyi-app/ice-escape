@@ -47,6 +47,7 @@ export function createCommentary({ racers, me }: RacePlan, simNow: () => Sim): C
   let toldAt = -Infinity;
   let bumpedAt = -Infinity;
   let shipAt = Infinity;
+  let crumbling = false;
   const nameOf = (id: number) => racers[id]!.name;
 
   function post(who: string, text: string, icon: Action | null = null, tone: News['tone'] = 'plain') {
@@ -77,7 +78,7 @@ export function createCommentary({ racers, me }: RacePlan, simNow: () => Sim): C
     if (final) shipAt = sim.t + SHIP_AFTER;
     if (out.includes(me)) say(`${sim.runners[me]!.place}등으로 탈락`, 'danger');
     else if (me >= 0 && !sim.runners[me]!.out) say('살았다!', 'rescue');
-    else if (!out.length) say('모두 튜브로 살았다!', 'rescue');
+    else if (!out.length) say(saved.length ? '모두 튜브로 살았다!' : '아무도 안 빠졌다!', 'rescue');
     else say(out.length === 1 ? `${nameOf(out[0]!)} 탈락` : `${out.length}명 탈락`, 'danger');
     for (const id of saved.slice(0, 2)) post(nameOf(id), '튜브로 살았다!', 'ring', 'good');
     for (const id of out.slice(0, 2)) post(nameOf(id), '풍덩', null, 'bad');
@@ -100,7 +101,8 @@ export function createCommentary({ racers, me }: RacePlan, simNow: () => Sim): C
       }
       if (simNow().t >= shipAt) {
         shipAt = Infinity;
-        say('구조선이 왔다!', 'rescue');
+        const { order, seats } = simNow();
+        say(order.length > seats ? `남은 자리 ${seats}개!` : '구조선이 왔다!', 'rescue');
       }
     },
     on(event) {
@@ -122,10 +124,22 @@ export function createCommentary({ racers, me }: RacePlan, simNow: () => Sim): C
         case 'finish':
           playSound(event.place === 1 ? 'win' : 'finish');
           return post(nameOf(event.runner), `${event.place}등으로 구조선 도착`, null, 'good');
+        case 'crumble':
+          playSound('crack');
+          if (!crumbling) say('다 무너진다!', 'danger');
+          crumbling = true;
+          return;
+        case 'splash':
+          playSound('splash');
+          return post(nameOf(event.runner), '배를 놓치고 풍덩', null, 'bad');
         case 'pick':
       }
     },
-    crown: () => say(`${nameOf(simNow().finished[0]!.id)} 1등!`, 'rescue'),
+    crown() {
+      const { finished, runners } = simNow();
+      if (runners[me]?.missed) say('눈앞에서 놓쳤다!', 'danger');
+      else say(`${nameOf(finished[0]!.id)} 1등!`, 'rescue');
+    },
     clear() {
       news.set([]);
       shout.set(null);
@@ -133,6 +147,7 @@ export function createCommentary({ racers, me }: RacePlan, simNow: () => Sim): C
       toldAt = -Infinity;
       bumpedAt = -Infinity;
       shipAt = Infinity;
+      crumbling = false;
     },
   };
 }

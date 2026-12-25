@@ -2,12 +2,17 @@ import { WARN } from '@core/rules';
 import type { Sim } from '@core/sim';
 import * as THREE from 'three';
 import type { Course, Ship } from '@/entities/arctic';
+import { ceremony } from '../model/ceremony';
 import type { RaceRun } from '../model/race-run';
 import { clamp01, damp, smooth } from './math';
+import { POSTER } from './poster-size';
 
 const COLLAPSE = 2.2; // 종이 울린 뒤 무너지는 자리를 비추는 시간(초)
-const BOARD = { hold: 2.1, move: 1.1 }; // 배에 오르는 모습을 옆에서 비추는 시간과 갑판으로 다가가는 시간(초)
+const TO_DECK = 1.1; // 배에 오르는 모습을 옆에서 비추다가 갑판으로 다가가는 시간(초)
+const TO_LEFT = 1; // 배를 놓친 사람들에게 다가가는 시간(초)
 const PORTRAIT = 1.35; // 세로 화면에서 좌우가 잘리지 않게 시야각을 넓히는 배수
+
+const WIDEST = POSTER.wide.width / POSTER.wide.height;
 
 export type Shot = 'idle' | 'count' | 'done' | 'follow' | 'all' | 'lead' | 'goal' | 'final' | 'cut' | 'chase';
 
@@ -27,6 +32,14 @@ interface World {
   half: (s: number) => number;
 }
 
+// 화면에 맞춘 시야각. 첫 화면은 표지 그림과 겹치므로, 그림보다 납작한 창에서는 그림처럼 가로에 맞추고 위아래를 자른다.
+function fit(name: Shot, fov: number, aspect: number) {
+  if (aspect <= 1) return fov * PORTRAIT;
+  if (name !== 'idle' || aspect <= WIDEST) return fov;
+  const { degToRad, radToDeg } = THREE.MathUtils;
+  return 2 * radToDeg(Math.atan((Math.tan(degToRad(fov / 2)) * WIDEST) / aspect));
+}
+
 // 사람이 많을수록(0~1) 카메라를 높인다.
 export const crowd = (sim: Sim) => clamp01((sim.order.length - 30) / 60);
 
@@ -38,6 +51,7 @@ export function createCameraDirector({ run, course, ship, half }: World) {
   const wantEye = new THREE.Vector3();
   const wantLook = new THREE.Vector3();
   const spot = new THREE.Vector3();
+  let lens = 0; // 화면에 맞추기 전의 시야각
   let shot: Shot | null = null;
   let target = ''; // 같은 장면이라도 비추는 사람이 바뀌면 새로 잡는다.
   let anchor = 0;
@@ -70,6 +84,7 @@ export function createCameraDirector({ run, course, ship, half }: World) {
       put(wantLook, focus + 8, 0, 0.4);
     };
 
+    // 첫 화면의 표지 그림이 이 모습을 찍은 것이다. 고치면 `bun run poster` 로 다시 찍는다.
     if (phase === 'idle') {
       const sway = clock * 0.11;
       put(wantEye, 10 + Math.sin(sway) * 2.5, half(0) * 0.55 * Math.cos(sway), 3.7);
@@ -83,18 +98,30 @@ export function createCameraDirector({ run, course, ship, half }: World) {
       return { name: 'count', key: 'count', fov: 48 };
     }
     if (phase === 'done') {
-      const since = clock - doneAt - BOARD.hold;
-      const near = smooth(since / BOARD.move);
-      const around = 0.55 + Math.sin(Math.max(0, since) * 0.22) * 0.5;
+      const { hold } = ceremony(sim);
+      const since = run.now().t - sim.endedAt - hold;
+      const missed = sim.crumbleAt < Infinity;
+      // 배를 놓친 사람들을 비추던 카메라는 갑판과 반대쪽을 보고 있어, 돌아가지 않고 장면을 바꾼다.
+      const near = missed ? Number(since > 0) : smooth(since / TO_DECK);
+      const around = 0.55 + Math.sin(Math.max(0, clock - doneAt - hold) * 0.22) * 0.5;
       const tall = aspect < 1;
       const more = Math.max(0, sim.seats - 3);
       const back = tall ? 15 + more * 2.5 : 12.5 + more;
-      put(wantEye, sim.finish + sim.parking + 1, tall ? 44 : 27, tall ? 15 : 12);
-      put(wantLook, sim.finish + sim.parking + 1, 0, 2.5);
+      // 배에 오르는 모습을 옆에서 비추다가, 놓친 사람이 있으면 배 쪽에서 그 얼굴과 뒤에서 무너져 오는 얼음을 마주 본다.
+      const left = smooth(1 - (sim.crumbleAt - run.now().t) / TO_LEFT);
+      const mix = (from: number, to: number) => from + (to - from) * left;
+      const beside = sim.finish + sim.parking + 1;
+      put(
+        wantEye,
+        mix(beside, sim.finish + (tall ? 25 : 14)),
+        mix(tall ? 44 : 27, 3),
+        mix(tall ? 15 : 12, tall ? 9.5 : 5.2),
+      );
+      put(wantLook, mix(beside, sim.finish - 3), 0, mix(2.5, 0.8));
       // 시상대 아래쪽을 바라봐, 화면 아래에 뜨는 결과 창 위로 뽑힌 사람이 다 보이게 한다.
       wantLook.lerp(ship.group.localToWorld(spot.set(3.4, tall ? 4.4 : 2.7, 0)), near);
       wantEye.lerp(ship.group.localToWorld(spot.set(4 + Math.cos(around) * back, 7.6, Math.sin(around) * back)), near);
-      return { name: 'done', key: 'done', fov: 48 - near * 8 };
+      return { name: 'done', key: missed && near ? 'deck' : 'done', fov: 48 - near * 8 };
     }
     if (typeof view === 'object') {
       const r = sim.runners[view.follow]!;
@@ -132,7 +159,7 @@ export function createCameraDirector({ run, course, ship, half }: World) {
       put(wantLook, s + 12, 0, 1.6);
       return { name: 'final', key: 'final', fov: 48 };
     }
-    if (sim.plan.length && (view === 'cut' || toBell < WARN || sinceBell < COLLAPSE)) {
+    if (view === 'cut' || toBell < WARN || sinceBell < COLLAPSE) {
       // 뒤를 돌아보며 탈락선을 잡는다. 종이 울린 뒤에는 무너지는 자리에 머문다.
       const falling = sinceBell < COLLAPSE;
       const s = track(falling ? sim.rang.cut + sinceBell * 3.4 : (cut ?? last), falling ? 5 : 7, 'cut');
@@ -170,8 +197,9 @@ export function createCameraDirector({ run, course, ship, half }: World) {
         camera.position.z += Math.sin(clock * 67 + 2) * power;
       }
       camera.lookAt(look);
-      const wide = camera.aspect < 1 ? fov * PORTRAIT : fov;
-      camera.fov = jump ? wide : camera.fov + (wide - camera.fov) * damp(5, dt);
+      lens = jump ? fov : lens + (fov - lens) * damp(5, dt);
+      // 창 크기가 바뀌면 바로 맞춘다. 표지 그림이 보이는 동안은 dt 가 0 이라 서서히 맞추면 그대로 멈춘다.
+      camera.fov = fit(name, lens, camera.aspect);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
     },

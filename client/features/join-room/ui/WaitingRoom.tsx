@@ -17,20 +17,35 @@ export function WaitingRoom({ session }: { session: PlayerSession }) {
       </PhoneScreen>
     );
   const late = room.race && !room.race.roster.some((p) => p.id === me.id);
+  // 사람이 많아 목록이 스크롤되어도 내 칸은 처음부터 보이게 맨 앞에 둔다.
+  const people = [me, ...room.players.filter((p) => p.id !== me.id)];
   return (
     <PhoneScreen>
       <div className={css.mine}>
         <Portrait look={me} />
-        <b>{me.nick}</b>
-        <small>
-          {ANIMAL_NAMES[me.animal]} · {SLED_NAMES[me.sled]}
-        </small>
+        <div>
+          <b>{me.nick}</b>
+          <small>
+            {ANIMAL_NAMES[me.animal]} · {SLED_NAMES[me.sled]}
+          </small>
+        </div>
       </div>
-      <p>
-        {late
-          ? '경기가 진행 중이에요. 다음 경기부터 함께 달려요.'
-          : `지금 ${room.players.length}명이 모였어요. 진행자가 시작하면 바로 출발해요.`}
-      </p>
+      <section className={css.crowd}>
+        <h2>
+          지금 <em>{people.length}명</em>이 모였어요
+        </h2>
+        <ul aria-label="모인 사람">
+          {people.map((p) => (
+            <li key={p.id} className={css.person} data-me={p === me || undefined} data-away={!p.online || undefined}>
+              <i style={{ background: p.paint }} />
+              {p.nick}
+              {p === me && <small>나</small>}
+              {!p.online && <small>끊김</small>}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <p>{late ? '경기가 진행 중이에요. 다음 경기부터 함께 달려요.' : '진행자가 시작하면 바로 출발해요.'}</p>
       <Note text={note} />
       <Button look="calm" className={css.change} onClick={() => void session.rejoin()}>
         닉네임·모습 바꾸기

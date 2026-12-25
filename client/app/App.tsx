@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { ActionSprite } from '@/entities/action';
-import { watchFirstTouch } from '@/features/game-sound';
+import { startSound } from '@/features/game-sound';
 import { HostPage } from '@/pages/host';
 import { PlayerPage } from '@/pages/player';
 
@@ -9,7 +9,7 @@ const roomCode = new URLSearchParams(location.search).get('room')?.toUpperCase()
 
 export function App() {
   // 여러 폰이 한 방에 모여 있으므로 폰은 소리를 끈 채로 시작한다.
-  useEffect(() => watchFirstTouch(roomCode ? 'off' : 'all'), []);
+  useEffect(() => startSound(!roomCode), []);
   return (
     <>
       <ActionSprite />

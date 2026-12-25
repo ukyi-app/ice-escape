@@ -18,8 +18,10 @@
   touch-action: pan-y;
   user-select: none;
 }
+/* 쓰는 쪽이 --portrait-width 로 크기를, --portrait-trim 으로 그림 위아래의 빈 자리를 줄인다. */
 .animal canvas {
-  width: min(220px, 100%);
+  width: min(var(--portrait-width, 220px), 100%);
+  margin-block: var(--portrait-trim, 0);
   aspect-ratio: 6 / 5;
   pointer-events: none;
 }

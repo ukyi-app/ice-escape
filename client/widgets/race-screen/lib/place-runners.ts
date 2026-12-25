@@ -1,4 +1,4 @@
-import { ACTIONS } from '@core/rules';
+import { ACTIONS, BOARDING } from '@core/rules';
 import type { Flight, Runner } from '@core/sim';
 import * as THREE from 'three';
 import { type Course, type Ship, sunk, WATER } from '@/entities/arctic';
@@ -16,7 +16,7 @@ const BOUNCE = { time: 0.45, high: 0.3 }; // 내려앉은 썰매가 한 번 튀�
 const FALL = 22; // 공중에서 빠진 사람이 떨어지는 가속도(m/s²)
 const PLUNGE = 0.45; // 발밑이 꺼진 사람이 물에 잠기기까지 걸리는 가장 짧은 시간(초)
 const THROW = 0.16; // 갈고리가 앞사람에게 닿기까지(초)
-const BOARDING = { wait: 0.6, each: 0.22, time: 0.9 }; // 구조선에 차례로 올라타는 박자(초)
+const LEFT = { hop: 0.42, beat: 6.5, shiver: 0.09 }; // 배를 놓친 사람: 발을 구르는 높이(m)와 빠르기, 얼음이 무너질 때 떠는 각도
 
 export interface Frame {
   clock: number; // 화면이 열린 뒤 흐른 시간(초). 경기가 멈춰도 계속 흐른다.
@@ -26,8 +26,6 @@ export interface Frame {
   followed: number;
   // 얼음이 무너진 곳
   front: number;
-  // 순위가 정해진 때. 아직이면 -1
-  doneAt: number;
 }
 
 interface Dive {
@@ -118,7 +116,7 @@ export function createRunnerPlacer({ run, course, ship, fx, spots, matrices }: W
   }
 
   function place(r: Runner, t: number, blend: number, frame: Frame) {
-    const { clock, dt, front, doneAt } = frame;
+    const { clock, dt, front } = frame;
     const { id } = r;
     const s = r.ps + (r.s - r.ps) * blend;
     const p = course.sample(s, r.pl + (r.lat - r.pl) * blend);
@@ -190,7 +188,12 @@ export function createRunnerPlacer({ run, course, ship, fx, spots, matrices }: W
     pitch = tilt[id]!;
     at.y += lift[id] + arc(clamp01((clock - touchedAt[id]!) / BOUNCE.time)) * BOUNCE.high;
 
-    if (r.out) {
+    if (r.missed) {
+      if (t > sim.crumbleAt) roll += Math.sin(clock * 48 + id) * LEFT.shiver;
+      else if (!r.v) at.y += Math.abs(Math.sin(clock * LEFT.beat + id * 1.7)) * LEFT.hop;
+    }
+
+    if (r.out || (r.missed && sunk(front, s) > 0)) {
       // 얼음이 한꺼번에 꺼져도 사람은 눈에 보일 만큼은 천천히 잠긴다.
       const k = (sinking[id] = Math.min(sunk(front, s), sinking[id]! + dt / PLUNGE));
       const bob = Math.sin(clock * 1.9 + id) * 0.09;
@@ -202,12 +205,13 @@ export function createRunnerPlacer({ run, course, ship, fx, spots, matrices }: W
         wet.add(id);
         fx.puff(spot.set(x, WATER, z), 14, { spread: 0.7, up: 5, side: 1.7, size: 0.6, fall: 10, life: 0.9 });
       }
-    } else if (doneAt >= 0 && r.place) {
-      const since = clock - doneAt - BOARDING.wait - r.place * BOARDING.each;
+    } else if (sim.over && !r.missed) {
+      // 화면이 밀려도 얼음이 무너지기 전에 다 오르게, 경기의 시각을 따른다.
+      const since = t - sim.endedAt - BOARDING.wait - r.place * BOARDING.each;
       const step = clamp01(since / BOARDING.time);
       const k = step * step * (3 - 2 * step);
       at.lerp(ship.group.localToWorld(spot.set(...ship.seat(r.place - 1))), k);
-      at.y += arc(step) * 4 + (step === 1 ? Math.abs(Math.sin((since - BOARDING.time) * 6)) * 0.32 : 0);
+      at.y += arc(step) * 4 + Math.abs(Math.sin(clock * 6 + r.place)) * 0.32 * clamp01((since - BOARDING.time) / 0.4);
       yaw = heading + spin[id] + k * Math.PI;
       roll = pitch = 0;
     }

@@ -1,0 +1,29 @@
+.form {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 8px;
+  text-align: left;
+}
+.form label,
+.form .note {
+  grid-row: 1;
+  grid-column: 1 / -1;
+}
+/* 틀린 이유는 이름표를 덮어 보여 준다. 줄을 더하면 첫 화면에서 위쪽 단추에 닿는다. */
+.form .note {
+  z-index: 1;
+  padding-block: 2px;
+}
+.form label {
+  font-size: 15px;
+  font-weight: 900;
+}
+.form input {
+  height: 44px;
+  font-size: 18px;
+  text-transform: uppercase;
+}
+.form button {
+  min-width: 72px;
+}

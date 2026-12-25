@@ -37,6 +37,12 @@ export function createBursts({ sim, course, fx, spots, half }: World) {
         const drift = wind.set(-dx * 11, 0, -dz * 11);
         fx.puff(spot.set(x, 0.6, z), 1, { spread: 1, up: 1.6, side: 1.5, size: 1.7, life: 1.5, fall: 0.5, drift });
       }
+    } else if (event.type === 'crumble') {
+      for (let i = 0; i < 9; i++) {
+        const { x, z } = across(event.s - Math.random() * 4);
+        fx.shard(spot.set(x, 0, z), 5, 7, 0.45);
+        fx.puff(spot, 5, { spread: 1.4, up: 4.5, side: 2, size: 1.1, life: 1.1, fall: 8 });
+      }
     } else if (event.type === 'bell') {
       for (let i = 0; i < 26; i++) {
         const { x, z } = across(event.cut - Math.random() * 14);

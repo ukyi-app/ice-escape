@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { createPlayback } from './playback';
-import { createRng, seedFrom } from './rng';
-import { ACTIONS, MAX_PLAYERS, MAX_SEATS, minPlayers, SEATS } from './rules';
-import { createSim, cutPlan, DT, type GameEvent, type Sim } from './sim';
+import { seedFrom } from './rng';
+import { ACTIONS, BOARDING, fitSeats, MAX_PLAYERS, MAX_SEATS, minPlayers, SEATS, WARN } from './rules';
+import { createSim, DT, type GameEvent, type Sim } from './sim';
 
 const TIME_LIMIT = 150; // 어떤 경기든 이 안에 끝나야 한다(초)
 const EVERY_SEATS = Array.from({ length: MAX_SEATS }, (_, i) => i + 1);
@@ -55,26 +55,96 @@ test('끝난 지 오래된 경기는 썰매가 멈춘 데까지만 계산하고 
   expect(sim.runners.filter((r) => r.v !== 0)).toEqual([]);
 });
 
-test('자리가 몇 개든 종마다 정해진 인원만 남고, 모두에게 겹치지 않는 등수가 매겨진다', () => {
+test('종이 울리면 탈락선 뒤에 있던 사람만 빠지고, 자리 수만큼은 늘 남는다', () => {
   for (const seats of EVERY_SEATS) {
     for (const count of [minPlayers(seats), 9, 24, 61, MAX_PLAYERS]) {
-      let left = count;
-      let tubes = 0;
-      const check = (events: GameEvent[], now: Sim) => {
+      const check = (events: GameEvent[], { runners, order }: Sim) => {
         for (const e of events) {
           if (e.type !== 'bell') continue;
-          // 튜브를 가진 사람은 정해진 인원을 넘겨서라도 살아남는다.
-          expect(e.left).toBe(Math.max(now.plan[e.bell - 1]!, tubes));
-          left = e.left;
+          for (const id of e.out) expect(runners[id]!.s).toBeLessThanOrEqual(e.cut);
+          for (const { id, s } of order) if (!e.saved.includes(id)) expect(s).toBeGreaterThanOrEqual(e.cut);
+          expect(order.length).toBeGreaterThanOrEqual(seats);
         }
-        tubes = now.order.filter((r) => r.ring).length;
       };
-      const sim = run(count, count * 31, check, seats);
-      expect(left).toBe(seats);
-      expect(sim.runners.map((r) => r.place).toSorted((a, b) => a - b)).toEqual(
+      run(count, count * 31, check, seats);
+    }
+  }
+});
+
+test('구조선에는 자리 수만큼만 오르고, 모두에게 겹치지 않는 등수가 매겨진다', () => {
+  for (const seats of EVERY_SEATS) {
+    for (const count of [minPlayers(seats), 9, 24, 61, MAX_PLAYERS]) {
+      const { runners, finished } = run(count, count * 31, undefined, seats);
+      expect(finished.map((r) => r.place)).toEqual(Array.from({ length: seats }, (_, i) => i + 1));
+      expect(runners.filter((r) => !r.out && !r.missed)).toHaveLength(seats);
+      expect(runners.map((r) => r.place).toSorted((a, b) => a - b)).toEqual(
         Array.from({ length: count }, (_, i) => i + 1),
       );
-      expect(sim.runners.filter((r) => !r.out)).toHaveLength(seats);
+    }
+  }
+});
+
+test('경고가 뜬 때 탈락선에 걸려 있던 인원만으로는 몇 명이 빠질지 알 수 없다', () => {
+  for (const count of [8, 24, 60]) {
+    const seen = { fewer: 0, same: 0, more: 0 };
+    for (let seed = 0; seed < 60; seed++) {
+      let risky = 0;
+      run(count, seed, (events, sim) => {
+        for (const e of events) {
+          if (e.type !== 'bell') continue;
+          const caught = e.out.length + e.saved.length;
+          seen[caught < risky ? 'fewer' : caught > risky ? 'more' : 'same']++;
+        }
+        if (sim.bellAt - sim.t > WARN) risky = sim.order.length - sim.keep();
+      });
+    }
+    const all = seen.fewer + seen.same + seen.more;
+    expect(seen.fewer / all).toBeGreaterThan(0.08);
+    expect(seen.more / all).toBeGreaterThan(0.08);
+    expect(seen.same / all).toBeLessThan(0.65);
+  }
+});
+
+test('마지막 질주에는 자리보다 많은 사람이 남기도 하고, 못 탄 사람은 배 앞에 멈춰 섰다가 얼음과 함께 빠진다', () => {
+  let missed = 0;
+  for (const count of [24, MAX_PLAYERS]) {
+    for (let seed = 0; seed < 20; seed++) {
+      const sim = createSim({ count, seats: SEATS, seed });
+      const fell: number[] = [];
+      createPlayback(sim, (events) => {
+        for (const e of events) if (e.type === 'splash') fell.push(e.runner);
+      }).advance(24 * 3600);
+      const late = sim.runners.filter((r) => r.missed);
+      expect(fell.toSorted((a, b) => a - b)).toEqual(late.map((r) => r.id));
+      // 뽑힌 사람이 배에 오르기 전에는 그 발밑이 무너지지 않는다.
+      if (late.length) expect(sim.crumbleAt).toBeGreaterThan(sim.endedAt + BOARDING.wait + BOARDING.each * SEATS);
+      else expect(sim.crumbleAt).toBe(Infinity);
+      const ship = sim.finished.at(-1)!.s;
+      for (const r of late) {
+        missed++;
+        expect(r.s).toBeLessThan(ship);
+        expect(r.v).toBe(0);
+        for (const o of late) if (o !== r) expect(Math.hypot(o.s - r.s, o.lat - r.lat)).toBeGreaterThan(1.5);
+      }
+    }
+  }
+  expect(missed).toBeGreaterThan(30);
+});
+
+test('탈락선은 모두의 뒤에서 출발해, 경고가 뜨기 전에 무리를 따라잡는다', () => {
+  for (const count of [minPlayers(SEATS), 8, 24, 60, MAX_PLAYERS]) {
+    for (let seed = 0; seed < 10; seed++) {
+      const sim = createSim({ count, seats: SEATS, seed });
+      expect(sim.keep()).toBe(count);
+      let before = sim.cut;
+      while (sim.bellAt < Infinity) {
+        const { bell } = sim;
+        sim.step();
+        // 선이 건너뛰어 갑자기 누가 걸리는 일이 없다.
+        if (sim.bell === bell && sim.bellAt < Infinity) expect(Math.abs(sim.cut - before)).toBeLessThan(1.5);
+        before = sim.cut;
+        if (sim.t < 2) expect(sim.keep()).toBe(count);
+      }
     }
   }
 });
@@ -90,22 +160,6 @@ test('뽑힌 사람은 비워 둔 얼음 안에 등수대로 겹치지 않고 �
         expect(ahead - behind).toBeGreaterThan(1.2);
         return behind;
       });
-    }
-  }
-});
-
-test('종마다 빠지는 인원은 판마다 다르고, 마지막에는 늘 자리 수만 남는다', () => {
-  for (const seats of EVERY_SEATS) {
-    for (const count of [minPlayers(seats), seats + 5, 24, MAX_PLAYERS]) {
-      const plans = Array.from({ length: 300 }, (_, seed) => cutPlan(count, seats, createRng(seed)));
-      for (const plan of plans) {
-        expect(plan.at(-1)).toBe(seats);
-        [count, ...plan].reduce((before, after) => {
-          expect(after).toBeLessThan(before);
-          return after;
-        });
-      }
-      if (count > minPlayers(seats)) expect(new Set(plans.map((plan) => plan[0])).size).toBeGreaterThan(1);
     }
   }
 });
@@ -238,6 +292,14 @@ test('200명이 붐벼도 좌우로 떨거나 서로 겹치거나 길을 벗어�
   }
   expect(turns / seconds).toBeLessThan(0.6);
   expect(overlaps / looks).toBeLessThan(0.05);
+});
+
+test('몇 명을 뽑기로 했든 2명부터 달릴 수 있고, 사람이 넉넉하면 고른 만큼 뽑는다', () => {
+  for (const seats of EVERY_SEATS)
+    for (const count of [2, 3, 4, 5, 6]) {
+      const fit = fitSeats(seats, count);
+      expect(run(count, seats * count, undefined, fit).finished).toHaveLength(Math.min(seats, count - 1));
+    }
 });
 
 test('자리보다 많지 않은 인원으로는 경기를 만들지 않는다', () => {

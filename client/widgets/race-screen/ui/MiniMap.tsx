@@ -7,7 +7,7 @@ import type { RaceRun } from '../model/race-run';
 import css from './MiniMap.module.css';
 
 // 마지막 종이 울려야 결승선이 정해진다. 그 전에는 종의 수로 어림한 곳에 구조선을 그린다(m).
-const guessEnd = ({ plan }: Sim) => 140 + 106 * plan.length;
+const guessEnd = ({ bells }: Sim) => 140 + 106 * bells;
 const SETTLE = 0.25; // 결승선이 정해지면 어림한 자리에서 한 번에 이만큼씩 다가간다.
 
 // 코스의 어디쯤을 달리는지 보여 준다.

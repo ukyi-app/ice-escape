@@ -1,9 +1,9 @@
 import { SEATS } from '@core/rules';
 import { Canvas } from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { NeutralToneMapping } from 'three';
 import { localPlan, type RacePlan } from '@/entities/race';
-import { setScene, SoundButton } from '@/features/game-sound';
+import { SoundButton } from '@/features/game-sound';
 import { cx } from '@/shared/lib/cx';
 import { createRaceRun } from '../model/race-run';
 import { RaceScene, SharedShapes } from '../scene/RaceScene';
@@ -23,6 +23,8 @@ import { ViewButton } from './ViewButton';
 import { Vignette } from './Vignette';
 
 const RATIO = { host: 2, phone: 1.75, soft: 1.25, min: 0.75 };
+// 큰 화면을 레티나 그대로 그리면 프레임이 밀린다. 도중에 해상도를 낮추면 그 순간 멈칫하므로 처음부터 이만큼만 그린다(px).
+const MOST_PIXELS = 5e6;
 const CAMERA = { fov: 48, near: 0.3, far: 1200 };
 const RENDERER = {
   antialias: true,
@@ -36,8 +38,21 @@ const WAITING = localPlan(
   6,
 );
 
+const onResize = (changed: () => void) => {
+  addEventListener('resize', changed);
+  return () => removeEventListener('resize', changed);
+};
+
 export interface RaceViewProps {
   plan: RacePlan | null;
+  // 표지 그림이 아직 보이는가
+  covered: boolean;
+  // 3D 를 드러내도 되는가
+  ready: boolean;
+  // 드러낼 준비가 됐다.
+  onReady: () => void;
+  // 3D 가 다 드러났다.
+  onShown: () => void;
   // 경기를 그만둔다. 참가자 폰에는 이 단추가 없다.
   onQuit?: () => void;
   // 결과 창에서 나간다.
@@ -47,22 +62,34 @@ export interface RaceViewProps {
   onReplay?: () => void;
 }
 
-export default function RaceView({ plan, onQuit, onBack, onRematch, onReplay }: RaceViewProps) {
+export default function RaceView({
+  plan,
+  covered,
+  ready,
+  onReady,
+  onShown,
+  onQuit,
+  onBack,
+  onRematch,
+  onReplay,
+}: RaceViewProps) {
   const run = useMemo(() => createRaceRun(plan ?? WAITING, plan === null), [plan]);
   const tags = useRef<HTMLDivElement>(null);
   const cheers = useRef<HTMLDivElement>(null);
   // hud 전체를 구독하면 0.1초마다 3D 장면까지 다시 그린다.
   const finished = useSyncExternalStore(run.hud.subscribe, () => run.hud.get().finished);
-  const phone = run.plan.me >= 0;
-  const [ratio, setRatio] = useState(() => Math.min(devicePixelRatio, phone ? RATIO.phone : RATIO.host));
-  const soften = useCallback(() => setRatio((r) => (r > RATIO.soft ? RATIO.soft : Math.min(r, RATIO.min))), []);
-  useEffect(() => () => setScene(null), []);
+  const { phone, me, live } = run.plan;
+  const racing = me >= 0;
+  const [sharpest, setSharpest] = useState<number>(phone ? RATIO.phone : RATIO.host);
+  const area = useSyncExternalStore(onResize, () => innerWidth * innerHeight);
+  const ratio = Math.min(devicePixelRatio, sharpest, Math.sqrt(MOST_PIXELS / area));
+  const soften = useCallback(() => setSharpest(ratio > RATIO.soft ? RATIO.soft : RATIO.min), [ratio]);
   return (
     <>
-      <div className={css.stage}>
+      <div className={cx(css.stage, ready && css.shown)} onTransitionEnd={onShown}>
         <Canvas shadows="percentage" dpr={ratio} camera={CAMERA} gl={RENDERER}>
           <SharedShapes />
-          <RaceScene key={run.plan.id} run={run} tags={tags} cheers={cheers} onSlow={soften} />
+          <RaceScene key={run.plan.id} {...{ run, tags, cheers, covered }} onSlow={soften} onReady={onReady} />
         </Canvas>
       </div>
       {plan && (
@@ -72,11 +99,19 @@ export default function RaceView({ plan, onQuit, onBack, onRematch, onReplay }: 
           {!finished && (
             <>
               <Clock run={run} />
-              {phone ? <MyStatus run={run} /> : <Board run={run} />}
+              {!phone && <Board run={run} raised={run.reel !== null} />}
+              {racing && <MyStatus run={run} raised={run.reel !== null} />}
               <NewsFeed run={run} />
               <MiniMap run={run} raised={run.reel !== null} />
               {onQuit ? (
-                <ControlBar run={run} onQuit={onQuit} />
+                <>
+                  <ControlBar run={run} onQuit={onQuit} />
+                  {racing && live && (
+                    <div className={css.cheering}>
+                      <CheerBar run={run} />
+                    </div>
+                  )}
+                </>
               ) : (
                 <div className={css.pad}>
                   <CheerBar run={run} />

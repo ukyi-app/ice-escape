@@ -14,7 +14,7 @@ export interface Cheer {
 export interface Cheers {
   // 칸마다 가장 최근의 응원. 칸이 모자라면 오래된 것부터 덮어쓴다.
   readonly slots: readonly (Cheer | undefined)[];
-  // 폰에서 응원을 보내고 내 화면에도 띄운다. 너무 잦으면 버린다.
+  // 달리는 사람의 응원을 보내고 내 화면에도 띄운다. 너무 잦으면 버린다.
   send: (cheer: number) => void;
   // 다른 사람의 응원을 받기 시작한다. 돌려받은 함수를 부르면 그만 받는다.
   listen: () => () => void;

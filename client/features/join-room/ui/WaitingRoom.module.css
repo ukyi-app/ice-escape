@@ -1,16 +1,79 @@
 .mine {
   display: grid;
-  justify-items: center;
+  grid-template-columns: 128px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  text-align: left;
 }
 .mine canvas {
-  width: 230px;
+  width: 100%;
+  margin-block: -6px;
   aspect-ratio: 6 / 5;
 }
 .mine b {
-  font: 400 34px/1.2 var(--poster);
+  display: block;
+  overflow-wrap: anywhere;
+  font: 400 28px/1.15 var(--poster);
 }
 .mine small {
   color: var(--mist);
+}
+.crowd {
+  display: grid;
+  gap: 8px;
+}
+.crowd h2 {
+  font-size: 16px;
+  font-weight: 900;
+}
+.crowd em {
+  color: #0068a0;
+  font-style: normal;
+}
+.crowd ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  /* 사람이 많아도 아래 단추가 화면 밖으로 밀리지 않게, 남는 높이 안에서만 스크롤한다.
+     더 있다는 것이 보이도록 한 줄(36px)의 반이 걸치는 높이에서 자른다. */
+  max-height: calc(round(down, clamp(72px, var(--free) * 0.76 - 330px, 288px), 36px) + 28px);
+  padding: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 2px solid #a7cede;
+  border-radius: 13px;
+  background: #fff;
+  scrollbar-width: thin;
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px 0 8px;
+  border-radius: 9px;
+  background: #dcf2fb;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.person i {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #fff;
+}
+.person small {
+  font-size: 12px;
+}
+.person[data-me] {
+  background: #12406b;
+  color: #fff;
+}
+.person[data-away] {
+  opacity: 0.5;
 }
 .change {
   min-height: 46px;

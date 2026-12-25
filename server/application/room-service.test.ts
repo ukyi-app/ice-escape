@@ -126,3 +126,64 @@ test('방을 닫으면 보던 사람에게 알리고, 그 뒤에는 아무것도
   expect(phone.ended).toBe(true);
   expect(phone.seen.length).toBe(before);
 });
+
+function hostedRoom() {
+  const { code, key } = rooms.create();
+  const seat = rooms.join(code, { nick: '민준', ...LOOK });
+  const phone = spy();
+  rooms.watch(code, seat.token, phone);
+  const open = () => rooms.watch(code, null, spy());
+  // ms 만큼 지난 뒤 닫을 방을 거둔다.
+  const after = (ms: number) => {
+    now += ms;
+    rooms.closeIdle();
+    return phone.ended;
+  };
+  return { code, key, phone, open, after };
+}
+
+test.each([
+  ['페이지를 떠나면 15초', true, 15_000],
+  ['연결이 끊기면 2분', false, 2 * MINUTE],
+])('진행 화면이 %s 뒤에 방을 닫고 남은 폰에 알린다', (_, departed, grace) => {
+  const { code, key, open, after } = hostedRoom();
+  open()(departed);
+  expect(after(grace)).toBe(false);
+  expect(after(1)).toBe(true);
+  expect(() => rooms.resume(code, key)).toThrow('no-room');
+});
+
+test('진행 화면이 다시 연결하거나 방을 되찾으면 세던 시간을 지운다', () => {
+  const { code, key, open, after } = hostedRoom();
+  open()(true);
+  const again = open();
+  expect(after(10 * MINUTE)).toBe(false);
+  again(true);
+  rooms.resume(code, key);
+  expect(after(10 * MINUTE)).toBe(false);
+});
+
+test('진행 화면이 여럿이면 마지막 하나가 끊긴 때부터 센다', () => {
+  const { open, after } = hostedRoom();
+  const [first, second] = [open(), open()];
+  first(true);
+  expect(after(10 * MINUTE)).toBe(false);
+  second(true);
+  expect(after(15_000)).toBe(false);
+  expect(after(1)).toBe(true);
+});
+
+test('진행 화면이 연결된 적 없는 방은 폰이 보고 있으면 닫지 않는다', () => {
+  expect(hostedRoom().after(60 * MINUTE)).toBe(false);
+});
+
+test('보는 사람이 없는 방은 진행 화면이 떠났어도 30분을 기다린다', () => {
+  const { code, key } = rooms.create();
+  rooms.watch(code, null, spy())(true);
+  now += 30 * MINUTE;
+  rooms.closeIdle();
+  expect(() => rooms.join(code, { nick: '민준', ...LOOK })).not.toThrow();
+  now += 30 * MINUTE + 1;
+  rooms.closeIdle();
+  expect(() => rooms.resume(code, key)).toThrow('no-room');
+});

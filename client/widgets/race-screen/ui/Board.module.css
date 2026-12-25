@@ -1,13 +1,60 @@
+/* 왼쪽 아래의 지도 바로 위까지 쓴다. */
 .board {
   zoom: var(--big);
   position: absolute;
   top: 16px;
+  bottom: 178px;
   left: 16px;
   width: 240px;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 3px;
   font-size: 14.5px;
+}
+/* 아래에 다시 보기 막대가 있으면 지도가 올라온다. */
+.raised {
+  bottom: 260px;
+}
+.board ol {
+  display: grid;
+  gap: 3px;
+}
+.board button {
   pointer-events: auto;
+}
+.rest {
+  flex: 1;
+  min-height: 0;
+  /* 여섯 줄. 더 내려오면 달리는 동물을 가린다. */
+  max-height: 159px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 24px;
+  gap: 3px;
+  overflow: hidden;
+  font-size: 12.5px;
+}
+.rest li {
+  min-width: 0;
+}
+.chip {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: rgb(255 224 219 / 0.9);
+}
+.more {
+  border-radius: 8px;
+  background: #0b3357;
+  color: #fff;
+  font-weight: 900;
+  line-height: 24px;
+  text-align: center;
 }
 .row {
   display: grid;
@@ -40,13 +87,16 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.row i {
+.row i,
+.chip i {
+  flex: none;
   width: 12px;
   height: 12px;
   border-radius: 50%;
   box-shadow: 0 0 0 1px #14456c59;
 }
-.row span {
+.row span,
+.chip span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -80,5 +130,11 @@
 @media (max-width: 760px) {
   .board {
     display: none;
+  }
+}
+/* 가로로 눕힌 폰은 지도가 작다. */
+@media (max-height: 500px) {
+  .board {
+    bottom: 116px;
   }
 }

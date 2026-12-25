@@ -3,25 +3,48 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#06222f" />
+    <meta name="theme-color" content="#4f9bd6" />
     <title>빙하 탈출</title>
     <meta name="description" content="종이 울릴 때마다 뒤처진 무리가 바다에 빠지는 3D 탈락 레이스." />
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2306222f'/%3E%3Cpath d='M4 23 12 9l5 8 4-5 7 11z' fill='%23eef7fb'/%3E%3Cpath d='M4 25h24v3H4z' fill='%23ff7b00'/%3E%3C/svg%3E"
-    />
-    <!-- 스타일과 글꼴이 준비되기 전의 모습이 보이지 않게 감춰 둔다. main.tsx 가 연다. -->
+    <link rel="icon" type="image/png" href="./favicon.png" />
+    <!-- 첫 화면의 표지 그림(Poster.tsx). 스크립트가 불러 줄 때까지 기다리지 않고 함께 받는다.
+         세로 화면은 대개 방에 들어온 폰이고, 그 화면에는 표지가 없어서 미리 받지 않는다. -->
+    <link rel="preload" as="image" href="./widgets/race-screen/assets/wide-sea.webp" media="(min-aspect-ratio: 1)" />
+    <link rel="preload" as="image" href="./widgets/race-screen/assets/wide-ice.webp" media="(min-aspect-ratio: 1)" />
+    <link rel="preload" as="image" href="./widgets/race-screen/assets/wide-herd.webp" media="(min-aspect-ratio: 1)" />
+    <!-- 스타일과 글꼴이 준비되기 전의 모습이 보이지 않게 감춰 둔다. main.tsx 가 연다.
+         그동안 빈 화면으로 보이지 않게, 받을 것 없이 그릴 수 있는 하늘과 바다를 깔아 둔다. -->
     <style>
       html {
-        background: #06222f;
+        /* 3D 첫 장면의 수평선 높이와 색. 어긋나면 3D 로 바뀌는 동안 수평선이 두 줄로 보인다. */
+        --zenith: #5fa7d7;
+        --horizon: 27.2%;
+        --scenery: linear-gradient(
+          var(--zenith),
+          #6ab2dc calc(var(--horizon) - 14%),
+          #a5b4c9 calc(var(--horizon) - 9%),
+          #eeb18a calc(var(--horizon) - 1%) var(--horizon),
+          #5a8fb8 calc(var(--horizon) + 0.3%),
+          #2a73a1 calc(var(--horizon) + 9%),
+          #0d5c8c calc(var(--horizon) + 22%),
+          #004a68
+        );
+        height: 100%;
+        background: var(--scenery);
       }
-      #root {
+      @media (max-aspect-ratio: 1) {
+        html {
+          --zenith: #3f8bc7;
+          --horizon: 34.3%;
+        }
+      }
+      #root[data-veiled] {
         visibility: hidden;
       }
     </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root" data-veiled></div>
     <noscript>이 게임은 JavaScript가 필요해요.</noscript>
     <script type="module" src="/app/main.tsx"></script>
   </body>
