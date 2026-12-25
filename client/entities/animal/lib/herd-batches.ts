@@ -10,7 +10,7 @@ const LINGER = 0.88; // 경계에 걸친 사람이 두 모양을 오가며 깜�
 
 export interface HerdBatches {
   readonly group: THREE.Group;
-  // height: 화면의 높이(px)
+  // height: 그리는 그림의 높이(px). 화면 배율까지 곱한 값이라야 촘촘한 화면에서 각진 모양이 보이지 않는다.
   place: (
     matrices: readonly THREE.Matrix4[],
     camera: THREE.PerspectiveCamera,
