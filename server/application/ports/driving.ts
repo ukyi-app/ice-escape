@@ -29,6 +29,8 @@ export interface RoomService {
   backToLobby(code: string, key: string): void;
   cheer(code: string, token: string, cheer: number): void;
   // token 이 null 이면 진행 화면이다. 곧바로 지금 상태를 한 번 보내고, 바뀔 때마다 다시 보낸다. 돌려받은 함수를 부르면 그만 받는다.
-  watch(code: string, token: string | null, watcher: RoomWatcher): () => void;
+  // 화면 쪽이 일부러 닫았거나 페이지를 떠난 것이면 departed 에 참을 넘긴다. 진행 화면이면 방을 더 빨리 닫는다.
+  watch(code: string, token: string | null, watcher: RoomWatcher): (departed?: boolean) => void;
+  // 진행 화면이 돌아오지 않는 방과 오래 빈 방을 닫는다.
   closeIdle(): void;
 }

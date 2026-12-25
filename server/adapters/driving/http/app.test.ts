@@ -113,6 +113,49 @@ test('입장부터 경기 시작, 내보내기, 방 닫기까지 참가자 폰�
   for (const secret of [key, a.token, b.token]) expect(JSON.stringify(phone.states)).not.toContain(secret);
 });
 
+test('진행 화면이 스스로 닫으면 15초, 연결이 그냥 끊기면 2분 뒤에 방을 닫는다', async () => {
+  let now = 0;
+  const rooms = createRoomService({
+    store: createMemoryRoomStore(),
+    clock: { now: () => now },
+    random: systemRandom,
+    network: systemNetwork,
+  });
+  const own = await createHttpApp(rooms);
+  own.listen({ port: 0, hostname: '127.0.0.1' });
+  const base = `ws://127.0.0.1:${own.server!.port}/api/rooms`;
+  // 폰이 보는 방에서 진행 화면을 end 로 끊고, 서버가 처리해 폰에 새 상태를 보낼 때까지 기다린다.
+  async function leftBy(end: (screen: Bun.WebSocket | WebSocket) => void) {
+    const { code } = rooms.create();
+    const seat = rooms.join(code, { nick: '민준', ...LOOK });
+    const phone = new WebSocket(`${base}/${code}/live?me=${seat.token}`);
+    const next = () => new Promise((done) => phone.addEventListener('message', done, { once: true }));
+    const closed = new Promise<number>((done) => phone.addEventListener('close', (e) => done(e.code)));
+    await next();
+    const announced = next();
+    const screen = new WebSocket(`${base}/${code}/live`);
+    // 열리기 전에 닫으면 종료 코드 없이 끊긴다. 양쪽이 첫 상태를 받은 뒤에 끊는다.
+    await Promise.all([announced, new Promise((done) => screen.addEventListener('message', done, { once: true }))]);
+    const told = next();
+    end(screen);
+    await told;
+    return { code, closed };
+  }
+  try {
+    const onPurpose = [await leftBy((s) => s.close(1001)), await leftBy((s) => s.close())];
+    const lost = await leftBy((s) => (s as Bun.WebSocket).terminate());
+    now = 15_001;
+    rooms.closeIdle();
+    for (const room of onPurpose) expect(await room.closed).toBe(ROOM_GONE);
+    expect(() => rooms.join(lost.code, { nick: '서연', ...LOOK })).not.toThrow();
+    now = 120_001;
+    rooms.closeIdle();
+    expect(await lost.closed).toBe(ROOM_GONE);
+  } finally {
+    await own.stop(true);
+  }
+});
+
 test('진행자만 경기를 시작하고, 내보내고, 방을 닫을 수 있다', async () => {
   const { code } = await post('');
   for (const action of ['race', 'lobby', 'kick', 'close', 'resume']) {

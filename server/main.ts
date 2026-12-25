@@ -4,7 +4,7 @@ import { systemClock, systemNetwork, systemRandom } from './adapters/driven/syst
 import { createHttpApp } from './adapters/driving/http/app';
 import { createRoomService } from './application/room-service';
 
-const SWEEP_MS = 60_000;
+const SWEEP_MS = 5_000;
 // 개발할 때는 화면을 Vite 가 내려주므로 API 만 연다.
 const dev = process.argv.includes('--dev');
 const port = Number(process.env.PORT ?? 5280);

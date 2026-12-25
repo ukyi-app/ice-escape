@@ -2,6 +2,8 @@ import type { Look } from './animals';
 
 // 서버와 화면이 주고받는 방 상태의 모양.
 export const MAX_NICK = 10;
+// 방 코드는 영문 대문자 이만큼이다.
+export const CODE_LENGTH = 4;
 
 // 방이나 자리가 없어 다시 연결해도 소용없을 때 서버가 쓰는 WebSocket 종료 코드.
 export const ROOM_GONE = 4404;

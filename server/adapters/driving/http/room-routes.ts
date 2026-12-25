@@ -4,11 +4,13 @@ import type { RoomService } from '../../../application/ports/driving';
 import { RoomRefusal } from '../../../domain/refusal';
 
 const DONE = { ok: true } as const;
+// 1001 은 페이지를 떠날 때, 1000 과 1005(코드 없이 닫음)는 화면이 스스로 닫을 때다. 연결이 그냥 끊기면 1006 이다.
+const DEPARTED = new Set([1000, 1001, 1005]);
 // 여기서는 모양만 본다. 닉네임 길이나 인원 같은 규칙은 도메인이 검사한다.
 const key = t.String();
 
 export function roomRoutes(rooms: RoomService) {
-  const leaveBySocket = new Map<string, () => void>();
+  const leaveBySocket = new Map<string, (departed: boolean) => void>();
   // 같은 상태를 방 안의 모든 연결에 보내므로 한 번만 글자로 바꾼다.
   const texts = new WeakMap<RoomSnapshot, string>();
   const textOf = (snapshot: RoomSnapshot) => {
@@ -53,8 +55,8 @@ export function roomRoutes(rooms: RoomService) {
             if (!(error instanceof RoomRefusal)) throw error;
           }
         },
-        close(ws) {
-          leaveBySocket.get(ws.id)?.();
+        close(ws, code) {
+          leaveBySocket.get(ws.id)?.(DEPARTED.has(code));
           leaveBySocket.delete(ws.id);
         },
       })
