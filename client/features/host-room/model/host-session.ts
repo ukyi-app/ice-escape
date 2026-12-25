@@ -24,7 +24,7 @@ const STORAGE_KEY = 'ice-escape:host';
 // 함께 달리는 진행자의 자리
 const SEAT_KEY = 'ice-escape:host-seat';
 const REOPENING = '방을 다시 여는 중…';
-const NO_ROOM = '방이 닫혔어요. 명단으로 돌아갔다가 다시 만들어 주세요.';
+const NO_ROOM = '방이 닫혔어요. 방에서 나갔다가 다시 만들어 주세요.';
 
 interface RoomKey {
   code: string;
@@ -90,7 +90,7 @@ export interface HostSession {
 
 export function createHostSession(): HostSession {
   const state = createStore<HostState>({
-    // 이어서 열 방이 있으면 처음부터 방 화면을 보여 준다. 그러지 않으면 명단 화면이 잠깐 스친다.
+    // 이어서 열 방이 있으면 처음부터 방 화면을 보여 준다. 그러지 않으면 첫 화면이 잠깐 스친다.
     open: readSaved() !== null,
     invite: null,
     status: REOPENING,
@@ -195,7 +195,7 @@ export function createHostSession(): HostSession {
     room = mine;
     const { invite, reachable } = inviteTo(mine.code, lan);
     const notes: Record<LinkState, string> = {
-      ok: reachable ? '' : '이 주소는 이 컴퓨터에서만 열려요. 폰에서 열 수 있는 주소로 다시 열어 주세요.',
+      ok: reachable ? '' : '이 주소는 이 컴퓨터에서만 열려요. 다른 기기에서도 열리는 주소로 다시 열어 주세요.',
       retry: '서버와 연결이 끊겨 다시 연결하고 있어요.',
       gone: NO_ROOM,
     };

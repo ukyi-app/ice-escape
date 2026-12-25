@@ -8,11 +8,16 @@ import { useStore } from '@/shared/lib/store';
 import { IceScreen } from '@/shared/ui/ice-screen';
 import { RaceScreen } from '@/widgets/race-screen';
 import { RoomLobby } from '@/widgets/room-lobby';
+import { type Mode, ModeTabs } from './ModeTabs';
 import { NamesSetup } from './NamesSetup';
+import { RoomSetup } from './RoomSetup';
 import { SetupTools } from './SetupTools';
 
-const NAMES_LEAD = '종이 울릴 때마다 뒤처진 무리가 바다에 빠져요.\n끝까지 남은 사람만 구조선에 타요.';
-const ROOM_LEAD = '폰으로 QR 코드를 찍으세요.\n각자 폰에서 내 동물을 따라가요.';
+const LEADS: Record<Mode, string> = {
+  single: '종이 울릴 때마다 뒤처진 무리가 바다에 빠져요.\n끝까지 남은 사람만 구조선에 타요.',
+  multi: '친구들과 한 방에 모여 달려요.\n방을 만들거나 방 코드로 들어가요.',
+};
+const ROOM_LEAD = 'QR 코드나 방 코드로 들어오세요.\n각자 화면에서 내 동물을 따라가요.';
 
 export function HostPage() {
   const [session] = useState(createHostSession);
@@ -26,8 +31,16 @@ export function HostPage() {
   // 다시 보기는 보던 경기(of) 위에 덮인다. 새 경기가 시작되면 저절로 걷힌다.
   const [replay, setReplay] = useState<{ of: string; plan: RacePlan } | null>(null);
   const [problem, setProblem] = useState('');
+  // 방에서 나오면 방을 만들던 멀티플레이로 돌아간다.
+  const [mode, setMode] = useState<Mode>(room.open ? 'multi' : 'single');
   const { seats, pick } = useSeats();
   const picker = (count: number) => <SeatPicker seats={seats} count={count} onPick={pick} />;
+
+  const pickMode = (next: Mode) => {
+    setProblem('');
+    setMode(next);
+  };
+  const tabs = (at: 'side' | 'top') => <ModeTabs mode={mode} onPick={pickMode} at={at} />;
 
   const race = room.plan ?? local?.plan ?? null;
   const plan = replay && replay.of === race?.id ? replay.plan : race;
@@ -56,17 +69,13 @@ export function HostPage() {
         onReplay={watchAgain}
       />
       {!plan && (
-        <IceScreen lead={room.open ? ROOM_LEAD : NAMES_LEAD} tools={<SetupTools />}>
+        <IceScreen lead={room.open ? ROOM_LEAD : LEADS[mode]} under={!room.open && tabs('top')} tools={<SetupTools />}>
           {room.open ? (
             <RoomLobby session={session} seats={seats} picker={picker} />
+          ) : mode === 'single' ? (
+            <NamesSetup note={problem} tabs={tabs('side')} picker={picker} onNote={setProblem} onStart={start} />
           ) : (
-            <NamesSetup
-              note={problem}
-              picker={picker}
-              onNote={setProblem}
-              onStart={start}
-              onRoom={() => void session.open()}
-            />
+            <RoomSetup note={problem} tabs={tabs('side')} onCreate={() => void session.open()} />
           )}
         </IceScreen>
       )}

@@ -1,1 +1,1 @@
-export { IceForm, IceScreen, Slot, WhenTight } from './IceScreen';
+export { IceScreen, Slot, WhenTight } from './IceScreen';

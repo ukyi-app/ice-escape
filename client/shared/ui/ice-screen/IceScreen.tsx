@@ -6,14 +6,16 @@ import css from './IceScreen.module.css';
 
 interface Props {
   lead: string;
+  // 로고와 한 덩어리로 맨 위에 붙어 있을 단추들
+  under?: ReactNode;
   // 오른쪽 위에 놓을 단추들
   tools: ReactNode;
-  // Slot 들. 폼으로 묶으려면 IceForm 을 쓴다.
+  // Slot 들
   children: ReactNode;
 }
 
 // 가운데로 3D 배경이 보이고, 그 둘레에 로고와 얼음판이 놓인다.
-export function IceScreen({ lead, tools, children }: Props) {
+export function IceScreen({ lead, under, tools, children }: Props) {
   return (
     <main className={css.screen} data-surface="ice">
       <svg className={css.sea} viewBox="0 0 1600 300" preserveAspectRatio="none" aria-hidden="true">
@@ -28,6 +30,7 @@ export function IceScreen({ lead, tools, children }: Props) {
       <header className={css.head}>
         <Logo className={css.logo} />
         <p className={css.lead}>{lead}</p>
+        {under}
       </header>
       <div className={css.tools}>{tools}</div>
       {children}
@@ -55,16 +58,3 @@ export function Slot({ at, optional = false, children }: SlotProps) {
 
 // optional 인 Slot 이 숨을 때만 보인다.
 export const WhenTight = ({ children }: { children: ReactNode }) => <div className={css.tight}>{children}</div>;
-
-// Slot 여러 개를 한 폼으로 묶는다. 배치에는 끼어들지 않는다.
-export const IceForm = ({ onSubmit, children }: { onSubmit: () => void; children: ReactNode }) => (
-  <form
-    className={css.form}
-    onSubmit={(event) => {
-      event.preventDefault();
-      onSubmit();
-    }}
-  >
-    {children}
-  </form>
-);

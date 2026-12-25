@@ -37,7 +37,7 @@ export function RoomLobby({ session, seats, picker }: Props) {
           출발!
         </StartButton>
         <Button className={css.leave} onClick={session.leave}>
-          방 닫고 명단으로
+          방 닫고 나가기
         </Button>
       </Slot>
     </>

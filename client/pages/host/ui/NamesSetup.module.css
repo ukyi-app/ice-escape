@@ -2,24 +2,6 @@
   margin-bottom: clamp(8px, 1.4vh / var(--big), 16px);
   font: 400 20px/1.2 var(--poster);
 }
-/* 로고 옆, 오른쪽 위 단추들 아래의 빈 하늘에 놓는다. 좁은 화면에서는 명단보다 먼저 나온다. */
-.enter {
-  grid-row: 1;
-  grid-column: 2 / -1;
-  align-self: end;
-  justify-self: end;
-  width: 270px;
-  padding: 10px 14px 14px;
-  border-radius: 18px;
-  background: #eefcff;
-}
-@media (max-width: 760px) {
-  .enter {
-    order: -1;
-    align-self: center;
-    width: min(100%, 420px);
-  }
-}
 .seed {
   display: grid;
   grid-template-columns: auto auto 1fr;
@@ -32,43 +14,4 @@
   padding: 6px 12px;
   color: #103457;
   font-size: 16px;
-}
-.phones {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  column-gap: 13px;
-  width: 100%;
-  padding: 9px 16px 9px 10px;
-  --depth: 5px;
-  border-radius: 18px;
-  white-space: normal;
-  text-align: left;
-}
-.phones b {
-  align-self: end;
-  font-size: 18px;
-  font-weight: 900;
-  line-height: 1.3;
-}
-.phones small {
-  grid-area: 2 / 2;
-  align-self: start;
-  color: var(--mist);
-  font-size: 13px;
-  line-height: 1.35;
-}
-.phones > svg {
-  grid-area: 1 / 3 / span 2;
-}
-.qr {
-  display: grid;
-  place-items: center;
-  grid-row: span 2;
-  width: 44px;
-  height: 44px;
-  border-radius: 11px;
-  background: #12406b;
-  color: #fff;
-  font-size: 20px;
 }
