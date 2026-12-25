@@ -9,7 +9,7 @@
   inset: 0;
   /* 0 이면 브라우저가 이 층을 건너뛰어, 그래픽 카드가 밀려도 그리기를 늦추지 않는다. 그러면 단추까지 끊기고 Trial 도 속도를 재지 못한다. */
   opacity: 0.002;
-  transition: opacity 0.4s linear;
+  transition: opacity 0.7s ease-in-out;
 }
 .shown {
   opacity: 1;

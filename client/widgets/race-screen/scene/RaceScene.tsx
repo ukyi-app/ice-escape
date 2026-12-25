@@ -48,9 +48,22 @@ export function RaceScene({ run, tags, cheers, covered, onSlow, onReady }: Props
   useEffect(() => stage.dispose, [stage]);
   const [prepared, setPrepared] = useState(false);
   useEffect(() => {
-    if (!idle) return onReady();
+    if (!idle) {
+      onReady();
+      return;
+    }
     // 기다리는 동안 경기에 쓸 셰이더와 도형을 만들어 두면 경기가 바로 열린다.
-    return whenIdle([() => void gl.compile(scene, camera), ...shapeJobs('light'), () => setPrepared(true)]);
+    let live = true;
+    const compiled = gl.compileAsync(scene, camera);
+    const stop = whenIdle([
+      ...shapeJobs('light'),
+      // 셰이더를 만드는 동안은 프레임이 느리다. 다 만들기 전에 Trial 이 재면 해상도를 괜히 낮춘다.
+      () => void compiled.then(() => live && setPrepared(true)),
+    ]);
+    return () => {
+      live = false;
+      stop();
+    };
   }, [idle, gl, scene, camera, onReady]);
   const still = idle && covered;
   const pace = useRef(still ? 0 : 1);

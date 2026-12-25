@@ -47,6 +47,10 @@ export interface RaceViewProps {
   plan: RacePlan | null;
   // 표지 그림이 아직 보이는가
   covered: boolean;
+  // 3D 를 드러내도 되는가
+  ready: boolean;
+  // 드러낼 준비가 됐다.
+  onReady: () => void;
   // 3D 가 다 드러났다.
   onShown: () => void;
   // 경기를 그만둔다. 참가자 폰에는 이 단추가 없다.
@@ -58,7 +62,17 @@ export interface RaceViewProps {
   onReplay?: () => void;
 }
 
-export default function RaceView({ plan, covered, onShown, onQuit, onBack, onRematch, onReplay }: RaceViewProps) {
+export default function RaceView({
+  plan,
+  covered,
+  ready,
+  onReady,
+  onShown,
+  onQuit,
+  onBack,
+  onRematch,
+  onReplay,
+}: RaceViewProps) {
   const run = useMemo(() => createRaceRun(plan ?? WAITING, plan === null), [plan]);
   const tags = useRef<HTMLDivElement>(null);
   const cheers = useRef<HTMLDivElement>(null);
@@ -70,14 +84,12 @@ export default function RaceView({ plan, covered, onShown, onQuit, onBack, onRem
   const area = useSyncExternalStore(onResize, () => innerWidth * innerHeight);
   const ratio = Math.min(devicePixelRatio, sharpest, Math.sqrt(MOST_PIXELS / area));
   const soften = useCallback(() => setSharpest(ratio > RATIO.soft ? RATIO.soft : RATIO.min), [ratio]);
-  const [ready, setReady] = useState(false);
-  const show = useCallback(() => setReady(true), []);
   return (
     <>
       <div className={cx(css.stage, ready && css.shown)} onTransitionEnd={onShown}>
         <Canvas shadows="percentage" dpr={ratio} camera={CAMERA} gl={RENDERER}>
           <SharedShapes />
-          <RaceScene key={run.plan.id} {...{ run, tags, cheers, covered }} onSlow={soften} onReady={show} />
+          <RaceScene key={run.plan.id} {...{ run, tags, cheers, covered }} onSlow={soften} onReady={onReady} />
         </Canvas>
       </div>
       {plan && (

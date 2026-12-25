@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { setScene } from '@/features/game-sound';
-import { entered } from '@/shared/lib/entrance';
+import { entered, stillness } from '@/shared/lib/entrance';
 import { ErrorBoundary } from '@/shared/ui/error-boundary';
 import { Poster } from './Poster';
 import css from './RaceScreen.module.css';
@@ -18,7 +18,7 @@ const RaceView = lazy(async () => {
 
 const FAILED = '이 기기에서 3D 화면을 열지 못했어요. 다른 브라우저로 열어 주세요.';
 
-interface Props extends Omit<RaceViewProps, 'covered' | 'onShown'> {
+interface Props extends Omit<RaceViewProps, 'covered' | 'ready' | 'onReady' | 'onShown'> {
   onFail: (message: string) => void;
 }
 
@@ -26,7 +26,14 @@ interface Props extends Omit<RaceViewProps, 'covered' | 'onShown'> {
 export function RaceScreen({ onFail, ...view }: Props) {
   const scene = view.plan?.id ?? 'idle';
   const waiting = view.plan === null;
+  const poster = useRef<HTMLDivElement>(null);
   const [covered, setCovered] = useState(waiting);
+  const [ready, setReady] = useState(false);
+  const show = useCallback(() => {
+    // 그림이 아직 움직이는데 바꾸면 3D 와 어긋나 보인다.
+    if (waiting && poster.current) void stillness(poster.current).then(() => setReady(true));
+    else setReady(true);
+  }, [waiting]);
   // 경기 음악은 3D 장면이 고르지만, 첫 화면의 음악까지 3D 를 기다리면 늦게 나온다.
   useEffect(() => {
     if (waiting) setScene('calm');
@@ -39,11 +46,11 @@ export function RaceScreen({ onFail, ...view }: Props) {
   };
   return (
     <section className={css.race}>
-      {covered && <Poster />}
+      {covered && <Poster ref={poster} leaving={ready} />}
       {failure.scene !== scene && (
         <ErrorBoundary key={failure.count} onError={fail}>
           <Suspense>
-            <RaceView {...view} covered={covered} onShown={() => setCovered(false)} />
+            <RaceView {...view} {...{ covered, ready }} onReady={show} onShown={() => setCovered(false)} />
           </Suspense>
         </ErrorBoundary>
       )}
