@@ -42,9 +42,14 @@ describe('해상도 자동 조절', () => {
     expect(settle(drawing(1 / 5), once).ratio).toBe(RETINA);
   });
 
+  test('아주 느린 기기는 재는 시간이 흔들려 빨라진 티가 안 나도 낮춘 채로 둔다', () => {
+    const shaky = [0.25, 0.26];
+    expect(settle(() => shaky.shift()!).ratio).toBeLessThan(RETINA / 2);
+  });
+
   test('경기 중에 낮춰서 소용이 없으면 경기 전에 찾은 해상도로 되돌린다', () => {
     const waiting = settle(drawing(1 / 35));
-    expect(settle(() => 1 / 20, waiting).ratio).toBe(waiting.ratio);
+    expect(settle(() => 1 / 25, waiting).ratio).toBe(waiting.ratio);
   });
 
   test('배율이 1 인 화면은 알아볼 수 있는 만큼만 낮춘다', () => {

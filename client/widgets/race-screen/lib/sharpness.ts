@@ -3,7 +3,8 @@
 export const SLOW_FRAME = 1 / 45; // 이보다 길게 걸리면 느린 프레임으로 친다(초).
 const STEPS = [1, 0.8, 0.62, 0.45]; // 처음 해상도에 곱하는 값
 const LEAST = 0.75; // 기기 배율로 이보다 낮추면 동물을 알아보기 어렵다.
-const GAIN = 0.85; // 맨 아래까지 낮춰서 프레임 시간이 이만큼으로도 줄지 않으면 해상도 탓이 아니다.
+const GAIN = 0.93; // 맨 아래까지 낮춰서 프레임 시간이 이만큼으로도 줄지 않으면 해상도 탓이 아니다.
+const CAPPED = 1 / 20; // 화면이 프레임을 늦춰도 이보다 느리지는 않다(초). 이보다 느리면 기기가 버거운 것이다.
 
 export interface Sharpness {
   readonly level: number;
@@ -27,7 +28,7 @@ export function judge(now: Sharpness, time: number): Sharpness {
     return { level: next < 0 ? last : next, from: from ?? { level, time }, settled };
   }
   // 절전 모드의 폰이나 30Hz TV 는 화면이 스스로 프레임을 늦춘다. 낮춰 봐야 흐려지기만 하므로 되돌린다.
-  if (from && time > from.time * GAIN) return { level: from.level, from: null, settled: true };
+  if (from && from.time < CAPPED && time > from.time * GAIN) return { level: from.level, from: null, settled: true };
   return { level, from: null, settled };
 }
 
