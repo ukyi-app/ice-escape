@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { entered } from '@/shared/lib/entrance';
 import { ErrorBoundary } from '@/shared/ui/error-boundary';
+import { Poster } from './Poster';
 import css from './RaceScreen.module.css';
 import type { RaceViewProps } from './RaceView';
 
@@ -16,9 +17,14 @@ const RaceView = lazy(async () => {
 
 const FAILED = '이 기기에서 3D 화면을 열지 못했어요. 다른 브라우저로 열어 주세요.';
 
+interface Props extends Omit<RaceViewProps, 'covered' | 'onShown'> {
+  onFail: (message: string) => void;
+}
+
 // plan 이 null 이면 출발선에서 기다리는 모습을 배경으로 보여 준다.
-export function RaceScreen({ onFail, ...view }: RaceViewProps & { onFail: (message: string) => void }) {
+export function RaceScreen({ onFail, ...view }: Props) {
   const scene = view.plan?.id ?? 'idle';
+  const [covered, setCovered] = useState(view.plan === null);
   const [failure, setFailure] = useState({ scene: '', count: 0 });
   const fail = () => {
     setFailure({ scene, count: failure.count + 1 });
@@ -26,10 +32,11 @@ export function RaceScreen({ onFail, ...view }: RaceViewProps & { onFail: (messa
   };
   return (
     <section className={css.race}>
+      {covered && <Poster />}
       {failure.scene !== scene && (
         <ErrorBoundary key={failure.count} onError={fail}>
           <Suspense>
-            <RaceView {...view} />
+            <RaceView {...view} covered={covered} onShown={() => setCovered(false)} />
           </Suspense>
         </ErrorBoundary>
       )}

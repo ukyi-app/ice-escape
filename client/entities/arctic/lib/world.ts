@@ -78,6 +78,7 @@ void main(){ vec3 d=normalize(vD); vec3 col=skyColor(d);
     }),
   );
   sky.renderOrder = -2;
+  sky.name = 'sky';
   group.add(sky);
 
   const sea = new THREE.Mesh(
@@ -101,6 +102,7 @@ void main(){ vec3 v=normalize(cameraPosition-vW); float far=length(cameraPositio
     }),
   );
   sea.position.y = WATER;
+  sea.name = 'sea';
   group.add(sea);
 
   const hemi = new THREE.HemisphereLight(DAWN.sky, DAWN.ground, DAWN.fill);
@@ -203,6 +205,7 @@ void main(){ vec3 v=normalize(cameraPosition-vW); float far=length(cameraPositio
     }),
   );
   snow.frustumCulled = false;
+  snow.name = 'snow';
   group.add(snow);
 
   let night = 0;

@@ -7,7 +7,6 @@ import { setScene, SoundButton } from '@/features/game-sound';
 import { cx } from '@/shared/lib/cx';
 import { createRaceRun } from '../model/race-run';
 import { RaceScene, SharedShapes } from '../scene/RaceScene';
-import { Reveal } from '../scene/Reveal';
 import { Board } from './Board';
 import { CheerBar, Cheers } from './Cheers';
 import { Clock } from './Clock';
@@ -46,6 +45,10 @@ const onResize = (changed: () => void) => {
 
 export interface RaceViewProps {
   plan: RacePlan | null;
+  // 표지 그림이 아직 보이는가
+  covered: boolean;
+  // 3D 가 다 드러났다.
+  onShown: () => void;
   // 경기를 그만둔다. 참가자 폰에는 이 단추가 없다.
   onQuit?: () => void;
   // 결과 창에서 나간다.
@@ -55,7 +58,7 @@ export interface RaceViewProps {
   onReplay?: () => void;
 }
 
-export default function RaceView({ plan, onQuit, onBack, onRematch, onReplay }: RaceViewProps) {
+export default function RaceView({ plan, covered, onShown, onQuit, onBack, onRematch, onReplay }: RaceViewProps) {
   const run = useMemo(() => createRaceRun(plan ?? WAITING, plan === null), [plan]);
   const tags = useRef<HTMLDivElement>(null);
   const cheers = useRef<HTMLDivElement>(null);
@@ -67,14 +70,15 @@ export default function RaceView({ plan, onQuit, onBack, onRematch, onReplay }: 
   const area = useSyncExternalStore(onResize, () => innerWidth * innerHeight);
   const ratio = Math.min(devicePixelRatio, sharpest, Math.sqrt(MOST_PIXELS / area));
   const soften = useCallback(() => setSharpest(ratio > RATIO.soft ? RATIO.soft : RATIO.min), [ratio]);
+  const [ready, setReady] = useState(false);
+  const show = useCallback(() => setReady(true), []);
   useEffect(() => () => setScene(null), []);
   return (
     <>
-      <div className={css.stage}>
+      <div className={cx(css.stage, ready && css.shown)} onTransitionEnd={onShown}>
         <Canvas shadows="percentage" dpr={ratio} camera={CAMERA} gl={RENDERER}>
           <SharedShapes />
-          <Reveal />
-          <RaceScene key={run.plan.id} run={run} tags={tags} cheers={cheers} onSlow={soften} />
+          <RaceScene key={run.plan.id} {...{ run, tags, cheers, covered }} onSlow={soften} onReady={show} />
         </Canvas>
       </div>
       {plan && (

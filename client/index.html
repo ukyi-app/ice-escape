@@ -7,6 +7,11 @@
     <title>빙하 탈출</title>
     <meta name="description" content="종이 울릴 때마다 뒤처진 무리가 바다에 빠지는 3D 탈락 레이스." />
     <link rel="icon" type="image/png" href="./favicon.png" />
+    <!-- 첫 화면의 표지 그림(Poster.tsx). 스크립트가 불러 줄 때까지 기다리지 않고 함께 받는다.
+         세로 화면은 대개 방에 들어온 폰이고, 그 화면에는 표지가 없어서 미리 받지 않는다. -->
+    <link rel="preload" as="image" href="./widgets/race-screen/assets/wide-sea.webp" media="(min-aspect-ratio: 1)" />
+    <link rel="preload" as="image" href="./widgets/race-screen/assets/wide-ice.webp" media="(min-aspect-ratio: 1)" />
+    <link rel="preload" as="image" href="./widgets/race-screen/assets/wide-herd.webp" media="(min-aspect-ratio: 1)" />
     <!-- 스타일과 글꼴이 준비되기 전의 모습이 보이지 않게 감춰 둔다. main.tsx 가 연다.
          그동안 빈 화면으로 보이지 않게, 받을 것 없이 그릴 수 있는 하늘과 바다를 깔아 둔다. -->
     <style>

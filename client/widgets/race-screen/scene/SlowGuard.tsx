@@ -1,8 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
-import { MAX_DT } from './frame';
+import { MAX_DT, SLOW_FRAME } from './frame';
 
-const SLOW_FRAME = 1 / 32;
 const PATIENCE = 50;
 
 // 느린 프레임이 이어지면 알린다. 부르는 쪽이 해상도를 낮춘다.

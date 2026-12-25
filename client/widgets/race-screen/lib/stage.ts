@@ -7,14 +7,13 @@ import { createCameraDirector, crowd, type Shot } from './camera-director';
 import { createEffects } from './effects';
 import { createMarkers } from './markers';
 import { clamp01, damp } from './math';
-import { arrivedAt, createRunnerPlacer } from './place-runners';
+import { createRunnerPlacer } from './place-runners';
 import { createThingPlacer } from './place-things';
 
 const SHORE = 1.5; // 갈 수 있는 길 바깥으로 남는 얼음의 폭(m)
 const NO_CUT = -1e4; // 얼음 셰이더가 탈락선을 그리지 않는 값
 const ENDLESS = 1e5; // 얼음 셰이더가 길 끝을 잘라 내지 않는 값
 const SETTLE = 1.1; // 종이 울린 뒤 다음 탈락선을 그리기까지(초)
-const RISE = { from: 0.05, time: 1.1 }; // 첫 장면이 열린 뒤 얼음이 떠오르기 시작하는 때와 다 떠오르기까지(초)
 const SHIP = { gap: 17, from: 120, time: 4.5 }; // 비워 둔 얼음 끝에서 배 가운데까지의 거리(m), 다가오는 거리(m)와 시간(초)
 
 export interface Stage {
@@ -23,8 +22,6 @@ export interface Stage {
   readonly spots: readonly THREE.Vector3[];
   readonly matrices: readonly THREE.Matrix4[];
   shot: () => Shot | null;
-  // 첫 장면의 얼음과 동물이 모두 제자리에 섰는가
-  settled: () => boolean;
   // height: 그림을 그리는 버퍼의 높이(px)
   frame: (camera: THREE.PerspectiveCamera, dt: number, height: number) => void;
   // 효과마다 처음 그릴 때 그래픽 카드가 준비하느라 멈칫한다. 종이 울리는 순간에 걸리지 않게 미리 한 번씩 그려 둔다.
@@ -45,11 +42,10 @@ export function createStage(run: RaceRun, shadow: number): Stage {
   const spots = runners.map(() => new THREE.Vector3());
   const matrices = runners.map(() => new THREE.Matrix4());
   const group = new THREE.Group();
+  group.name = 'stage';
   group.add(ice.mesh, world.group, ship.group, markers.curtain, markers.goal, fx.group);
 
   let clock = 0;
-  // 기다리는 장면이 열린 뒤 흐른 시간. 경기와 움직임을 줄인 화면은 다 열린 채로 시작한다.
-  let opened = run.phase() === 'idle' && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Infinity;
   let cut: number | null = null;
   let arrived = 0;
   let doneAt = -1;
@@ -125,10 +121,8 @@ export function createStage(run: RaceRun, shadow: number): Stage {
     spots,
     matrices,
     shot: () => crew.director.shot(),
-    settled: () => runners.every((r) => opened >= arrivedAt(r)),
     frame(camera, dt, height) {
       clock += dt;
-      opened += dt;
       const jumped = cuts !== run.cuts;
       if (jumped) recut();
       const { sim, placeRunners, placeThings, burst, director } = crew;
@@ -141,12 +135,11 @@ export function createStage(run: RaceRun, shadow: number): Stage {
       }
       ice.uniforms.uTime.value = clock;
       ice.uniforms.uFront.value = sim.front;
-      ice.uniforms.uRise.value = clamp01((opened - RISE.from) / RISE.time);
       drawCut(dt);
       bringShip(dt);
       const view = run.view();
       const followed = typeof view === 'object' ? view.follow : -1;
-      const frame = { clock, opened, dt, eye: camera.position, followed, front: sim.front, doneAt };
+      const frame = { clock, dt, eye: camera.position, followed, front: sim.front, doneAt };
       placeRunners(frame);
       placeThings(frame);
       fx.resize(height);

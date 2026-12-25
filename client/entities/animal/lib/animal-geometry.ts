@@ -49,6 +49,8 @@ function beadShape(size: V3, cone?: boolean): THREE.BufferGeometry {
 // 3D 화면을 닫을 때는 releaseShapes 를 불러야 한다. 부르지 않으면 닫은 화면이 여기에 매달려 메모리에 남는다.
 type Parts = Record<Slot, THREE.BufferGeometry>;
 const built = new Map<string, Parts>();
+type Kind = 'animal' | 'sled';
+const keyOf = (kind: Kind, i: number, detail: Detail) => kind + i + detail;
 function once(key: string, build: () => Parts): Parts {
   let geometry = built.get(key);
   if (!geometry) built.set(key, (geometry = build()));
@@ -56,7 +58,7 @@ function once(key: string, build: () => Parts): Parts {
 }
 
 export const animalGeometry = (animal: number, detail: Detail): Parts =>
-  once('animal' + animal + detail, () => {
+  once(keyOf('animal', animal, detail), () => {
     const shape = SHAPES[ANIMAL_NAMES[animal]!];
     const beads = shape.details.map(({ at, size, color, turn, cone }) =>
       tinted(placed(beadShape(size, cone), at, turn, size), color),
@@ -69,7 +71,7 @@ export const animalGeometry = (animal: number, detail: Detail): Parts =>
   });
 
 export const sledGeometry = (sled: number, detail: Detail): Parts =>
-  once('sled' + sled + detail, () => {
+  once(keyOf('sled', sled, detail), () => {
     const { shell, parts } = SLEDS[SLED_NAMES[sled]!];
     return {
       fixed: fuse(parts.filter((p) => !p.painted).map(sledPart)),
@@ -96,8 +98,9 @@ export function releaseShapes() {
     shared.dispose();
 }
 
-// 도형을 미리 빚는 일의 목록
-export const shapeJobs = (detail: Detail): (() => void)[] => [
-  ...ANIMAL_NAMES.map((_, i) => () => void animalGeometry(i, detail)),
-  ...SLED_NAMES.map((_, i) => () => void sledGeometry(i, detail)),
-];
+// 아직 빚지 않은 도형을 하나씩 빚는 일의 목록
+export const shapeJobs = (detail: Detail): (() => void)[] => {
+  const left = (kind: Kind, names: readonly string[], shape: (i: number, detail: Detail) => Parts) =>
+    names.flatMap((_, i) => (built.has(keyOf(kind, i, detail)) ? [] : [() => void shape(i, detail)]));
+  return [...left('animal', ANIMAL_NAMES, animalGeometry), ...left('sled', SLED_NAMES, sledGeometry)];
+};

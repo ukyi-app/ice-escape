@@ -17,7 +17,8 @@
     "lint": "oxlint",
     "format": "oxfmt",
     "check": "tsc && oxlint && oxfmt --check && bun test",
-    "balance": "bun scripts/balance.ts"
+    "balance": "bun scripts/balance.ts",
+    "poster": "bun scripts/poster.ts"
   },
   "dependencies": {
     "@elysiajs/eden": "1.4.9",

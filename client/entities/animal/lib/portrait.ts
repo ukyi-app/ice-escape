@@ -1,4 +1,4 @@
-import type { Look } from '@core/animals';
+import { ANIMAL_NAMES, type Look, SLED_NAMES } from '@core/animals';
 import * as THREE from 'three';
 import { animalGeometry, animalMaterials, type Detail, sledGeometry } from './animal-geometry';
 
@@ -20,14 +20,22 @@ function createStudio() {
 
 let studio: ReturnType<typeof createStudio> | undefined;
 
-// 사진기를 미리 켜 둔다. 셰이더는 그래픽 카드가 뒤에서 만들므로 화면이 멈칫하지 않는다.
-export async function openStudio() {
+// 사진기를 미리 켜 둔다. 그래픽 카드는 처음 그리는 도형마다 멈칫하므로 동물과 썰매를 모두 한 번씩 그려 둔다.
+export function openStudio() {
   if (studio) return;
   const { renderer, scene, camera } = (studio = createStudio());
-  const { fixed, paint } = sledGeometry(0, DETAIL);
   const materials = animalMaterials();
-  const figure = new THREE.Group().add(new THREE.Mesh(fixed, materials.fixed), new THREE.Mesh(paint, materials.paint));
-  await renderer.compileAsync(figure, camera, scene);
+  const figure = new THREE.Group();
+  for (const { fixed, paint } of [
+    ...ANIMAL_NAMES.map((_, animal) => animalGeometry(animal, DETAIL)),
+    ...SLED_NAMES.map((_, sled) => sledGeometry(sled, DETAIL)),
+  ])
+    figure.add(new THREE.Mesh(fixed, materials.fixed), new THREE.Mesh(paint, materials.paint));
+  scene.add(figure);
+  camera.position.set(0, 2, 12);
+  camera.lookAt(0, 0, 0);
+  renderer.render(scene, camera);
+  scene.remove(figure);
 }
 
 const photos = new Map<string, Promise<ImageBitmap>>();

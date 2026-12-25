@@ -9,14 +9,20 @@ import { createTagPlacer } from '../lib/tag-placer';
 import type { RaceRun } from '../model/race-run';
 import { FIRST, MAX_DT } from './frame';
 import { SlowGuard } from './SlowGuard';
+import { Trial } from './Trial';
 
 const SHADOW = { host: 2048, phone: 1024 };
+const WAKE = 1.2; // 표지 그림이 걷힌 뒤 멈춰 있던 장면이 제 빠르기로 움직이기까지(초)
 
 interface Props {
   run: RaceRun;
   tags: RefObject<HTMLDivElement | null>;
   cheers: RefObject<HTMLDivElement | null>;
+  // 표지 그림이 아직 보이는가. 그동안 기다리는 장면은 그림과 똑같은 모습으로 멈춰서 준비한다.
+  covered: boolean;
   onSlow: () => void;
+  // 이제 보여 줘도 된다.
+  onReady: () => void;
 }
 
 // 경기마다 바뀌는 장면과 달리, 3D 화면이 닫힐 때 한 번만 치운다.
@@ -25,7 +31,7 @@ export function SharedShapes() {
   return null;
 }
 
-export function RaceScene({ run, tags, cheers, onSlow }: Props) {
+export function RaceScene({ run, tags, cheers, covered, onSlow, onReady }: Props) {
   const { phone } = run.plan;
   const stage = useMemo(() => createStage(run, phone ? SHADOW.phone : SHADOW.host), [run, phone]);
   const placeTags = useMemo(() => createTagPlacer(run, stage), [run, stage]);
@@ -37,18 +43,22 @@ export function RaceScene({ run, tags, cheers, onSlow }: Props) {
     if (idle) return;
     stage.warmUp(camera as THREE.PerspectiveCamera, () => gl.render(scene, camera));
     // 결과 화면의 사진기를 켜는 동안에도 멈칫한다. 장면이 바뀌는 순간에 함께 해 두면 보이지 않는다.
-    void openStudio();
+    openStudio();
   }, [idle, stage, gl, scene, camera]);
   useEffect(() => stage.dispose, [stage]);
-  const [settled, setSettled] = useState(false);
-  // 한 가지만 해도 한두 프레임이 밀리므로, 첫 장면이 다 펼쳐진 뒤에 시작한다.
+  const [prepared, setPrepared] = useState(false);
   useEffect(() => {
+    if (!idle) return onReady();
     // 기다리는 동안 경기에 쓸 셰이더와 도형을 만들어 두면 경기가 바로 열린다.
-    if (idle && settled) return whenIdle([() => void gl.compile(scene, camera), ...shapeJobs('light')]);
-  }, [settled, idle, gl, scene, camera]);
+    return whenIdle([() => void gl.compile(scene, camera), ...shapeJobs('light'), () => setPrepared(true)]);
+  }, [idle, gl, scene, camera, onReady]);
+  const still = idle && covered;
+  const pace = useRef(still ? 0 : 1);
   const posed = useRef(false);
   useFrame(({ gl: { domElement } }, delta) => {
-    const dt = Math.min(delta, MAX_DT);
+    const passed = Math.min(delta, MAX_DT);
+    pace.current = still ? 0 : Math.min(1, pace.current + passed / WAKE);
+    const dt = passed * pace.current;
     run.tick(dt);
     if (!posed.current && run.sim.finish < Infinity) {
       // 남은 사람이 곧 시상대에 오를 사람이다. 결과 창이 뜰 때 한꺼번에 찍지 않도록 달리는 동안 한 장씩 찍어 둔다.
@@ -62,7 +72,6 @@ export function RaceScene({ run, tags, cheers, onSlow }: Props) {
       );
     }
     stage.frame(camera as THREE.PerspectiveCamera, dt, domElement.height);
-    if (!settled && stage.settled()) setSettled(true);
   }, FIRST);
   useFrame(({ size }) => {
     if (tags.current) placeTags(tags.current, camera, size);
@@ -73,7 +82,7 @@ export function RaceScene({ run, tags, cheers, onSlow }: Props) {
       <primitive object={stage.group} />
       <primitive object={stage.fog} attach="fog" />
       <Herd racers={run.plan.racers} matrices={stage.matrices} light={phone} />
-      <SlowGuard onSlow={onSlow} />
+      {still ? prepared && <Trial onSlow={onSlow} onReady={onReady} /> : <SlowGuard onSlow={onSlow} />}
     </>
   );
 }

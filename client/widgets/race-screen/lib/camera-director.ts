@@ -70,6 +70,7 @@ export function createCameraDirector({ run, course, ship, half }: World) {
       put(wantLook, focus + 8, 0, 0.4);
     };
 
+    // 첫 화면의 표지 그림이 이 모습을 찍은 것이다. 고치면 `bun run poster` 로 다시 찍는다.
     if (phase === 'idle') {
       const sway = clock * 0.11;
       put(wantEye, 10 + Math.sin(sway) * 2.5, half(0) * 0.55 * Math.cos(sway), 3.7);
