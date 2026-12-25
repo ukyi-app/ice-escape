@@ -2,12 +2,15 @@
   position: relative;
   width: 100%;
   height: clamp(54px, 7.6vh / var(--big), 80px);
-  padding-top: 0.15em;
   --depth: 5px;
   border-width: 3px;
   border-radius: 21px;
   font: 400 clamp(28px, 4vh / var(--big), 40px)/1 var(--poster);
   letter-spacing: -0.04em;
+}
+.start span {
+  display: block;
+  padding-top: 0.15em;
 }
 .start::before {
   content: '';
@@ -33,7 +36,11 @@
   border-width: 4px;
   border-radius: 28px;
   --depth: 8px;
-  font-size: clamp(44px, 8vh / var(--big), 84px);
+  container-type: inline-size;
+}
+/* 화면 높이에 맞춰 커지되, 긴 글자도 단추 양옆에 여백이 남는 크기를 넘지 않는다. */
+.big span {
+  font-size: min(clamp(44px, 8vh / var(--big), 84px), 92cqi / var(--letters));
 }
 .big svg {
   display: none;
