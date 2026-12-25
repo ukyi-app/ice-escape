@@ -99,7 +99,7 @@ export default function RaceView({
           {!finished && (
             <>
               <Clock run={run} />
-              {!phone && <Board run={run} />}
+              {!phone && <Board run={run} raised={run.reel !== null} />}
               {racing && <MyStatus run={run} raised={run.reel !== null} />}
               <NewsFeed run={run} />
               <MiniMap run={run} raised={run.reel !== null} />
