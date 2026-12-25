@@ -1,0 +1,72 @@
+/* 두께가 있는 단추. 밑면은 제자리에 있고 윗면만 오르내린다. 색과 두께는 쓰는 쪽이 변수로 바꾼다. */
+.raised {
+  --depth: 4px;
+  --lift: 0px;
+  --line: #14456c;
+  --face: linear-gradient(175deg, #fafeff 0, #e2f5fc 50%, #cfecf8 51%, #c0e5f4);
+  --shine: #fff;
+  --shade: #93cde2;
+  --side: #0d3557;
+  border: 2px solid var(--line);
+  background: var(--face);
+  box-shadow:
+    inset 0 2px var(--shine),
+    inset 0 -3px var(--shade),
+    0 calc(var(--depth) + var(--lift)) var(--side);
+  transform: translateY(calc(var(--lift) * -1));
+  transition:
+    transform var(--tap) var(--ease-out),
+    box-shadow var(--tap) var(--ease-out),
+    filter var(--tap) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .raised:hover:not(:disabled) {
+    --lift: 2px;
+    filter: brightness(1.04);
+  }
+}
+.raised:active:not(:disabled) {
+  --lift: calc(1px - var(--depth));
+  filter: brightness(0.97);
+  transition-duration: 60ms;
+}
+.raised:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* 노란 단추. 화면에서 가장 중요한 한 개에만 쓴다. */
+.gold {
+  --line: #502d0e;
+  --face: linear-gradient(175deg, #ffe76a 0, #ffd23d 50%, #ffbe22 51%, #ffad14);
+  --shine: #fff7b7;
+  --shade: #ff9515;
+  --side: #6f350a;
+  color: #412002;
+}
+/* 목록이나 묶음에 여럿 놓이는 작은 단추. 고른 것은 눌린 채로 있다. */
+.chip {
+  --depth: 3px;
+  --line: transparent;
+  --face: #dcf2fb;
+  --shade: #bfe3f1;
+  --side: #8fc6dc;
+  border-width: 0;
+  box-shadow:
+    inset 0 -2px var(--shade),
+    0 calc(var(--depth) + var(--lift)) var(--side);
+}
+.chip[aria-pressed='true'],
+.chip[aria-pressed='true']:hover:not(:disabled) {
+  --lift: -2px;
+  --face: #12406b;
+  --shade: #0b3357;
+  --side: #0b2a48;
+  color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .raised,
+  .raised:hover:not(:disabled),
+  .raised:active:not(:disabled) {
+    transform: none;
+  }
+}

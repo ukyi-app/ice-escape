@@ -1,0 +1,53 @@
+.feed {
+  zoom: var(--big);
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  font-size: 14px;
+}
+.feed li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 6px;
+  border-radius: 10px;
+  background: rgb(244 253 255 / 0.93);
+  box-shadow: inset 0 -2px #a0dced;
+  animation: pass linear forwards;
+}
+.feed .good {
+  background: #ffe27a;
+  box-shadow: inset 0 -2px #ffad14;
+}
+.feed .bad {
+  background: rgb(255 224 219 / 0.95);
+  box-shadow: inset 0 -2px #f4a69d;
+  color: #8f1417;
+}
+@keyframes pass {
+  0% {
+    transform: translateX(18px);
+    opacity: 0;
+  }
+  5%,
+  86% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (max-width: 760px) {
+  .feed {
+    top: 164px;
+    right: 8px;
+    font-size: 12.5px;
+  }
+  .feed li:nth-child(n + 3) {
+    display: none;
+  }
+}

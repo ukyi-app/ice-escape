@@ -1,0 +1,17 @@
+.mine {
+  display: grid;
+  justify-items: center;
+}
+.mine canvas {
+  width: 230px;
+  aspect-ratio: 6 / 5;
+}
+.mine b {
+  font: 400 34px/1.2 var(--poster);
+}
+.mine small {
+  color: var(--mist);
+}
+.change {
+  min-height: 46px;
+}

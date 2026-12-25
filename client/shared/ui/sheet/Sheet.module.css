@@ -1,0 +1,79 @@
+.sheet {
+  width: 470px;
+  max-width: calc(100vw - 28px);
+  max-height: calc(100dvh / var(--big) - 32px);
+  margin: auto;
+  padding: 22px 26px 26px;
+  overflow: auto;
+  border: 0;
+  border-radius: 24px;
+  background: #f4fcff;
+  box-shadow:
+    0 8px 0 #80cce0,
+    0 22px 60px #00213e66;
+  color: inherit;
+  opacity: 0;
+  transform: translateY(18px) scale(0.97);
+  transition:
+    opacity var(--panel) var(--ease-out),
+    transform var(--panel) var(--ease-out),
+    overlay var(--panel) allow-discrete,
+    display var(--panel) allow-discrete;
+}
+.sheet[open] {
+  opacity: 1;
+  transform: none;
+}
+.sheet::backdrop {
+  background: #06254399;
+  opacity: 0;
+  transition:
+    opacity var(--panel) var(--ease-out),
+    overlay var(--panel) allow-discrete,
+    display var(--panel) allow-discrete;
+}
+.sheet[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .sheet[open] {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  .sheet[open]::backdrop {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    transform: none !important;
+  }
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.head h2 {
+  padding-top: 6px;
+  font: 400 28px/1 var(--poster);
+}
+.head button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+}
+.open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.open svg {
+  width: 17px;
+  height: 17px;
+}

@@ -1,58 +1,78 @@
-# 앱 템플릿
+# 빙하 탈출
 
-homelab에 배포하는 앱 저장소의 첫 내용이다. 새 앱은 `homelab app new <앱>`이 이 템플릿으로 만든다(CLI가 생기기 전에는 `gh repo create ukyi-app/<앱> --public --template ukyi-app/homelab-app-template`).
-앱 이름 = 저장소 이름 = 이미지 이름(`ghcr.io/ukyi-app/<앱>`)이고, 53자 이하 DNS 라벨이다. 저장소는 public이어야 한다.
+명단을 넣으면 동물들이 썰매를 타고 무너지는 빙하 위를 달린다. 종이 울릴 때마다 뒤처진 무리가 바다에 빠지고, 끝까지 남은 사람이 구조선에 오른다. 몇 명을 뽑을지는 첫 화면에서 1명부터 5명까지 고른다. [Bun](https://bun.sh) 1.5.0 이상이 필요하다. [mise](https://mise.jdx.dev) 를 쓰면 `mise.toml` 에 적힌 버전이 저절로 잡힌다.
 
-## 앱 계약
-
-- **시험:** Dockerfile의 `test` 단계. CI(homelab 공통 `app-build`)가 `--target test`로 돌린다. 언어를 바꿔도 이 단계 이름은 둔다.
-- **이미지:** amd64 단일 빌드, 비root uid 65532. 루트 파일시스템은 읽기 전용이고 쓰기는 `/tmp`만 된다.
-- **포트·상태:** env `PORT`로 받은 포트에서 듣는다(1024 이상). `GET /healthz`가 준비되면 200을 돌려준다(기본 readiness probe).
-- **첫 접속 재시도:** 시작하자마자 같은 클러스터 안 상대(DB·Valkey 등)에 붙는 코드는 첫 접속 실패를 유한하게 재시도하고, 끝내 실패하면 마지막 오류를 남기고 종료한다. 마이그레이션도 같다. 아래 [첫 접속 재시도](#첫-접속-재시도)를 따른다.
-- **배포:** main에 병합하면 이미지를 GHCR에 올리고, homelab에 등록된 앱이면 배포 PR이 자동으로 열리고 병합된다. 배포 설정은 이 저장소가 아니라 homelab의 `apps/<앱>/`에 있다. 첫 등록은 사람 PR이다(`homelab app add <앱>`).
-- **CODEOWNERS·main 보호:** main은 PR과 code owner 리뷰로만 바뀐다. `.github/CODEOWNERS`는 `* @ukkiee` 한 줄만 둔다.
-- **공개 내용:** tailnet 이름(`*.ts.net`)과 Tailscale 주소를 코드·로그·이미지에 두지 않는다(CI가 막는다). 시크릿 값은 저장소·로그·이미지에 두지 않는다.
-
-## 로컬 개발
-
-비밀은 파일(`.env` 등)로 만들지 않고 Infisical에서 환경변수로만 받는다. 개발용 값은 Infisical 프로젝트 `homelab-dev`에 있고 운영 값은 로컬에 오지 않는다.
-
-Bun은 `.bun-version`(Dockerfile 기반 이미지와 같은 버전)을 쓴다. `bun.lock`은 lockfile v2라 Bun 1.4.0 미만은 읽지 못하고 의존성을 다시 풀어 버린다. `bun --version`이 `.bun-version`과 같은지 먼저 본다. 이 파일은 도구가 저절로 읽지 않는다. mise는 설정 `idiomatic_version_file_enable_tools`에 `bun`이 있어야 읽고(`mise settings add idiomatic_version_file_enable_tools bun`), GitHub Actions의 `oven-sh/setup-bun`은 입력 `bun-version-file: .bun-version`을 줘야 읽는다.
-
-```bash
-infisical init                                           # 처음 한 번, 프로젝트 homelab-dev 선택(.infisical.json, 비밀 아님)
-bun install
-infisical run --env=dev --path=/apps/<앱> -- bun run dev
-bun test
-infisical run --env=dev --path=/apps/<앱> -- docker compose up --build   # 이미지로 실행. 127.0.0.1:8080
+```sh
+bun install      # 처음 한 번. 이때만 인터넷이 필요하다
+bun run dev      # http://localhost:5280 에 연다. 같은 네트워크의 폰과 Tailscale 에서도 열린다
 ```
 
-compose로 실행할 때 비밀은 `compose.yaml`의 `environment`에 이름만(값 없이) 적어야 컨테이너에 들어간다. `infisical run`은 compose 명령의 환경에만 값을 넣는다.
+글꼴과 3D 라이브러리가 모두 묶음에 들어 있어, 설치한 뒤에는 인터넷 없이 공유기만으로 돌아간다. 동물, 배경음악, 효과음은 모두 코드로 만들어 내므로 그림이나 음원 파일이 없다.
 
-## 마이그레이션
+## 개발
 
-DB를 쓰면 homelab `apps/<앱>/values.yaml`에 명령을 적는다. 배포(Argo CD Sync)마다 hook Job으로 먼저 돈다.
-
-```yaml
-migration:
-  command: ["bun", "src/migrate.ts"]
+```sh
+bun run dev      # 화면(5280)과 API(5281)를 함께 켠다. 저장하면 새로고침 없이 바로 반영된다(HMR)
+bun run format   # 코드 모양을 맞춘다(oxfmt)
+bun run check    # 타입 검사, 린트, 코드 모양, 테스트
+bun run balance  # 규칙을 고친 뒤, 끝까지 긴장되는지와 출발 줄이 공평한지 수백 판을 돌려 잰다
 ```
 
-- 멱등이어야 한다(매 Sync마다 다시 돈다).
-- 이전 버전과 호환되게 나눈다(expand/contract). 새 컬럼을 더하는 배포와 옛 컬럼을 지우는 배포를 따로 한다.
-- 앱은 시작할 때 스키마 버전만 확인하고 직접 마이그레이션하지 않는다.
+- 경기 중에 `core/` 를 고치면 그 경기가 카운트다운부터 다시 시작한다.
+- 서버 코드를 고치면 API 가 다시 켜지면서 열려 있던 방이 사라진다.
 
-## 첫 접속 재시도
+## 운영
 
-새 파드는 시작 직후 잠깐 같은 클러스터 안 상대(DB·Valkey 등)에 접속이 거부된다(`Connection refused`). 상대 쪽 NetworkPolicy가 새 파드 IP를 아직 허용하지 않아서다(k3s kube-router, 실측 약 0.25초, 길면 수 초). 로컬 compose에는 이 지연이 없어 운영에서 처음 드러난다.
+```sh
+bun start                    # 빌드하고 이 컴퓨터에서만 열리는 http://127.0.0.1:5280 에 연다
+HOST=0.0.0.0 PORT=8080 bun start   # 컨테이너처럼 밖으로 열어야 할 때
+```
 
-시작하자마자 상대에 붙는 코드(시작 때 스키마 버전 확인, 마이그레이션, worker의 첫 접속 등)는 다음을 지킨다.
+HMR, 폴링, 네트워크 공개, 내부 IP 안내는 `bun run dev` 에만 있다. 리버스 프록시 뒤에 둘 때는 `/api` 의 WebSocket 을 함께 넘긴다. 방을 메모리에 두므로 인스턴스는 하나만 띄운다. `bun start` 와 `bun run dev` 는 같은 포트를 쓰므로 하나만 켠다.
 
-- **유한 재시도:** 접속 단계 실패(거부·타임아웃)면 지수 backoff로 다시 시도하고 총 30초 안팎에서 멈춘다. 예: 0.25초에서 시작해 두 배씩, 한 번 대기는 최대 5초. 시도마다 접속 타임아웃을 둬야 총 상한이 지켜진다. 클라이언트 라이브러리의 자동 재연결에 맡긴다면 시도 수나 총 시간 상한이 있는지 확인한다.
-- **실패는 드러나게:** 상한에 닿으면 마지막 오류를 로그에 남기고 0이 아닌 코드로 종료한다. 무한 대기나, 오류를 삼키고 접속 없이 계속 도는 것은 안 된다. 그래야 앱은 재시작 횟수로, 마이그레이션은 Sync 실패로 보인다.
-- **마이그레이션도 스크립트 안에서 재시도한다:** hook Job의 재시도(`backoffLimit`)에 맡기지 않는다. Job 재시도는 새 파드를 만들어 같은 거부 창에 다시 걸린다.
-- **로그에 시크릿을 쓰지 않는다:** `DATABASE_URL`·`VALKEY_URL`에는 비밀번호가 들어 있다. 로그에는 상대 호스트·포트, 시도 횟수, 오류 코드·메시지만 쓰고 URL이나 env 값은 쓰지 않는다. 드라이버 오류 메시지가 접속 문자열을 담지 않는지도 본다.
+## 배포
 
-## 의존성 갱신
+homelab(`ukyi-app/homelab`)의 공유 차트로 띄운다. 배포 설정은 이 저장소가 아니라 homelab 의 `apps/ice-escape/` 에 둔다. 첫 등록은 이미지가 올라간 뒤 `homelab app add ice-escape` 로 한다.
 
-Renovate가 PR을 연다(자동 병합 없음). `.github/workflows/build.yaml`의 `app-build-vX.Y.Z` 태그도 Renovate가 올린다. 태그 대신 SHA로 바꾸지 않는다(파일 주석).
+```sh
+docker compose up --build    # 배포되는 이미지를 http://127.0.0.1:8080 에 띄워 본다
+```
+
+- PR 마다 Dockerfile 의 `test` 단계(`bun run check`)와 이미지 빌드가 돈다. main 에 병합하면 이미지가 `ghcr.io/ukyi-app/ice-escape` 에 올라가고, homelab 에 등록돼 있으면 배포 PR 이 저절로 열리고 병합된다.
+- 이미지는 비root uid 65532 로 돌고, 루트 파일시스템은 읽기 전용이라 `/tmp` 에만 쓸 수 있다. `PORT` 로 받은 포트에서 듣고, 준비되면 `GET /healthz` 가 200 을 돌려준다.
+- homelab 의 values 에 `strategy: Recreate` 를 적는다. 방이 메모리에 있어, 새 서버와 옛 서버가 함께 떠 있으면 같은 방의 폰이 서로 다른 서버에 붙는다. 배포하면 열려 있던 방은 사라진다.
+- Bun 버전은 `mise.toml`, Dockerfile, `@types/bun` 에 함께 적는다. 어긋나면 `scripts/pins.test.ts` 가 실패한다.
+
+## 폰으로 참가하기
+
+- 폰은 진행 컴퓨터와 같은 Wi-Fi 에 있어야 한다. 기기 간 통신을 막는 사내·게스트 Wi-Fi 에서는 접속되지 않는다.
+- Tailscale 로 받으려면 진행 화면도 `http://<Tailscale 이름이나 IP>:5280` 으로 연다. QR 코드는 진행 화면을 연 주소를 따르고, `bun run dev` 를 `localhost` 로 열었을 때만 Wi-Fi 주소로 바꿔 넣는다.
+- 경기 중에 폰에서 누른 응원은 진행 화면과 누른 폰에만 뜬다. 달리는 사람은 동물 머리 위에, 빠진 사람은 화면 아래에서 이름과 함께 떠오른다. 경기 결과에는 영향을 주지 않는다.
+- 진행 화면과 폰 모두 새로고침해도 방, 자리, 진행 중인 경기가 이어진다.
+- 방은 서버 메모리에만 있어 서버를 끄면 사라진다. 진행 화면은 그 탭에만 열쇠를 두므로, 탭을 닫으면 방을 다시 만들어야 한다.
+
+## 동물과 다시 보기
+
+- 첫 화면의 "동물·썰매 고르기" 에서 사람마다 동물, 썰매, 색을 정한다. 고르지 않은 사람은 무작위다. 폰으로 들어온 사람은 각자 폰에서 고른다.
+- 결과 창의 "이 경기 다시 보기" 는 진행 화면에서만 재생된다. 아래 막대를 끌거나 방향키(5초)로 옮겨 가고, 빨간 눈금은 종이 울린 때다.
+
+## 구조
+
+`core/` 는 화면과 서버가 함께 쓰는 경기 규칙이다. 같은 시드면 어느 기기에서나 같은 결과를 내므로, 서버는 시드와 시작 시각만 보내고 폰이 각자 계산한다. 이 성질을 지키려고 `core/` 에서는 시계와 `Math.random` 을 쓰지 않고, 규칙(`sim.ts`, `road.ts`)에서는 `Math.sin` 처럼 브라우저마다 끝자리가 다를 수 있는 함수도 쓰지 않는다.
+
+`server/` 는 헥사고날이다. 의존은 안쪽으로만 향한다.
+
+- `domain/`: 방의 규칙.
+- `application/`: 방을 다루는 기능과, 바깥과 만나는 포트(`ports/driving.ts`, `ports/driven.ts`).
+- `adapters/driving/http/`: Elysia. `adapters/driven/`: 메모리 저장소, 시계, 난수, 네트워크 주소.
+- `main.ts`: 어떤 어댑터를 꽂을지 정하는 유일한 곳. 저장소를 바꾸려면 어댑터를 새로 만들어 여기서 바꿔 꽂는다.
+
+`client/` 는 FSD 다. 아래 레이어만 가져다 쓰고, 같은 레이어의 다른 조각은 서로 모르며, 조각 밖에서는 그 조각의 `index.ts` 만 쓴다.
+
+- `app/` → `pages/` → `widgets/` → `features/` → `entities/` → `shared/`
+- 경기 화면은 `widgets/race-screen/` 이다. 경기 진행은 `model/`, 카메라와 효과는 `lib/`, 순위판과 단추는 `ui/` 에 있다.
+- 동물 모양은 `entities/animal/model/shapes.ts` 에 덩어리의 위치와 크기로 적는다. `shared/lib/three/sculpt.ts` 가 이것을 이음매 없는 한 몸으로 빚는다.
+
+이 경계들은 `.oxlintrc.json` 의 레이어별 규칙이 검사한다. 어기면 `bun run lint` 가 실패한다.
+
+경기 장면에서 매 프레임 바뀌는 값은 React 상태에 넣지 않고 `useFrame` 안에서 직접 고친다. 상태에 넣으면 사람이 많을 때 화면이 끊긴다.

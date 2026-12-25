@@ -1,0 +1,37 @@
+.frame {
+  container-type: inline-size;
+}
+.invite {
+  display: grid;
+  grid-template-columns: min(clamp(132px, 27vh / var(--big), 260px), 48cqi) minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto 1fr;
+  column-gap: clamp(16px, 2vw / var(--big), 32px);
+}
+.qr {
+  display: grid;
+  place-items: center;
+  grid-row: 1 / -1;
+  aspect-ratio: 1;
+  border: 2px solid #a7cede;
+  border-radius: 14px;
+  background: #fff;
+  font-size: 14px;
+}
+.qr svg {
+  width: 100%;
+  height: 100%;
+}
+.how {
+  align-self: end;
+  color: var(--mist);
+}
+.code {
+  color: #0068a0;
+  font: 400 clamp(34px, 15cqi, 84px) / 1.1 var(--poster);
+  letter-spacing: 0.02em;
+}
+.url {
+  color: var(--mist);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}

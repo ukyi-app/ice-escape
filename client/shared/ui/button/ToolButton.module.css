@@ -1,0 +1,64 @@
+.tool {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 46px;
+  height: 46px;
+  border-radius: 26px;
+  color: #103457;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.wide {
+  padding: 0 17px;
+}
+.tool:not(.wide) span {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  z-index: 1;
+  padding: 4px 10px 5px;
+  border: 2px solid #0b3357;
+  border-radius: 9px;
+  background: #f4fdff;
+  color: #103457;
+  font-size: 13px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.97);
+  transform-origin: top right;
+  transition:
+    opacity var(--pop) var(--ease-out),
+    transform var(--pop) var(--ease-out);
+}
+.tool.above:not(.wide) span {
+  top: auto;
+  right: auto;
+  bottom: calc(100% + 12px);
+  left: 0;
+  transform: translateY(4px) scale(0.97);
+  transform-origin: bottom left;
+}
+/* 손가락으로 누른 뒤에 풍선이 남지 않게, 가리키는 도구가 있을 때만 띄운다. */
+@media (hover: hover) and (pointer: fine) {
+  .tool:not(.wide):hover span {
+    opacity: 1;
+    transform: none;
+  }
+}
+.tool:not(.wide):focus-visible span {
+  opacity: 1;
+  transform: none;
+}
+@media (max-width: 760px) {
+  .tool {
+    min-width: 42px;
+    height: 42px;
+    font-size: 13px;
+  }
+  .wide {
+    padding: 0 13px;
+  }
+}

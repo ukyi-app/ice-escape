@@ -1,0 +1,101 @@
+.head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.head label {
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.head output {
+  color: #0068a0;
+}
+.head small {
+  grid-area: 2 / 1 / auto / -1;
+  color: var(--mist);
+  font-size: 12px;
+}
+.tools {
+  display: flex;
+  gap: 5px;
+}
+.tools button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-size: 13.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  transition:
+    background-color var(--tap) ease,
+    transform var(--tap) var(--ease-out);
+}
+.tools svg {
+  width: 16px;
+  height: 16px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tools button:hover {
+    background: var(--calm);
+  }
+}
+.tools button:active {
+  transform: scale(0.97);
+}
+.field {
+  padding: 7px 5px 7px 13px;
+  border: 2px solid #a7cede;
+  border-radius: 13px;
+  background: #fff;
+  transition: border-color var(--tap) ease;
+}
+.field:focus-within {
+  border-color: #1c6c98;
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+.field textarea {
+  display: block;
+  height: var(--list-height);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: repeating-linear-gradient(#fff 0 25px, #e7f3fa 25px 26px) local;
+  font-size: 16px;
+  line-height: 26px;
+  resize: none;
+  scrollbar-width: thin;
+}
+.samples {
+  display: grid;
+  grid-template-columns: auto repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: 6px;
+  color: var(--mist);
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+.samples button {
+  min-height: 36px;
+  padding: 4px 0;
+}
+@media (max-width: 440px) {
+  .tools {
+    gap: 4px;
+  }
+  .tools button,
+  .samples {
+    font-size: 13px;
+  }
+  .samples {
+    gap: 5px;
+  }
+}

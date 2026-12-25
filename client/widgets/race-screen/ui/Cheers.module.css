@@ -1,0 +1,43 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.cheer {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  will-change: transform, opacity;
+}
+.cheer i {
+  display: grid;
+  place-items: center;
+  width: calc(50px * var(--big));
+  height: calc(50px * var(--big));
+  border: 3px solid #0b3357;
+  border-radius: 50%;
+  background: #f4fdff;
+  font-size: calc(27px * var(--big));
+  font-style: normal;
+  line-height: 1;
+}
+.cheer b {
+  color: #fff;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 4px #0b3357;
+  font-size: calc(15px * var(--big));
+  white-space: nowrap;
+}
+.bar {
+  display: flex;
+  gap: 8px;
+}
+.bar button {
+  width: 48px;
+  height: 46px;
+  padding: 0 0 2px;
+  border-radius: 15px;
+  font-size: 23px;
+  line-height: 1;
+}

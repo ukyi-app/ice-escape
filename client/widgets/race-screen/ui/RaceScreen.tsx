@@ -1,0 +1,30 @@
+import { lazy, Suspense, useState } from 'react';
+import { ErrorBoundary } from '@/shared/ui/error-boundary';
+import css from './RaceScreen.module.css';
+import type { RaceViewProps } from './RaceView';
+
+// 3D 코드는 따로 받는다. 첫 화면의 글과 단추가 그만큼 빨리 뜬다.
+const RaceView = lazy(() => import('./RaceView'));
+
+const FAILED = '이 기기에서 3D 화면을 열지 못했어요. 다른 브라우저로 열어 주세요.';
+
+// plan 이 null 이면 출발선에서 기다리는 모습을 배경으로 보여 준다.
+export function RaceScreen({ onFail, ...view }: RaceViewProps & { onFail: (message: string) => void }) {
+  const scene = view.plan?.id ?? 'idle';
+  const [failure, setFailure] = useState({ scene: '', count: 0 });
+  const fail = () => {
+    setFailure({ scene, count: failure.count + 1 });
+    onFail(FAILED);
+  };
+  return (
+    <section className={css.race}>
+      {failure.scene !== scene && (
+        <ErrorBoundary key={failure.count} onError={fail}>
+          <Suspense>
+            <RaceView {...view} />
+          </Suspense>
+        </ErrorBoundary>
+      )}
+    </section>
+  );
+}

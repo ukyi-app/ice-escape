@@ -17,6 +17,6 @@ jobs:
     # app-build 전체의 상한. reusable 워크플로 권한은 caller를 넘을 수 없고, 넘기면 run 전체가 죽는다.
     permissions:
       contents: read
-      packages: write      # push job만 받는다
-      id-token: write      # deploy-pr job만 받는다(Infisical OIDC, attestation 서명)
-      attestations: write  # deploy-pr job만 받는다
+      packages: write # push job만 받는다
+      id-token: write # deploy-pr job만 받는다(Infisical OIDC, attestation 서명)
+      attestations: write # deploy-pr job만 받는다

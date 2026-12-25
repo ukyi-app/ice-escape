@@ -1,0 +1,21 @@
+.plain,
+.go,
+.calm {
+  min-height: 40px;
+  padding: 7px 15px 9px;
+  border-radius: 13px;
+  color: #103457;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.go {
+  color: #412002;
+  /* 제목 글꼴은 글자가 줄의 위쪽에 붙어 있어 그만큼 내린다. */
+  padding-top: calc(7px + 0.16em);
+  font: 400 21px/1 var(--poster);
+}
+.chip {
+  border-radius: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
