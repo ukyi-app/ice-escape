@@ -42,7 +42,8 @@
     0 4px 0 #0b3357;
   color: #2b0301;
 }
-.out {
+.out,
+.missed {
   background: #d9e6ee;
 }
 .rescued {

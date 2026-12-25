@@ -14,7 +14,7 @@ import { RoomSetup } from './RoomSetup';
 import { SetupTools } from './SetupTools';
 
 const LEADS: Record<Mode, string> = {
-  single: '종이 울릴 때마다 뒤처진 무리가 바다에 빠져요.\n끝까지 남은 사람만 구조선에 타요.',
+  single: '종이 울릴 때마다 뒤처진 무리가 바다에 빠져요.\n구조선에 먼저 닿은 사람만 살아남아요.',
   multi: '친구들과 한 방에 모여 달려요.\n방을 만들거나 방 코드로 들어가요.',
 };
 const ROOM_LEAD = 'QR 코드나 방 코드로 들어오세요.\n각자 화면에서 내 동물을 따라가요.';

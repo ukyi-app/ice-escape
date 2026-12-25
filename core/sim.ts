@@ -30,20 +30,27 @@ const FILTER = 40; // 이보다 많으면 출발 직후에 줄 사이 틈으로 
 const SIGHT = 14; // 빈 길을 살피는 거리(m)
 const SHIFTS = [0, -1.05, 1.05, -2.1, 2.1, -3.2, 3.2, -4.5, 4.5]; // 옮겨 갈지 견주어 보는 옆자리(m)
 const SPRINT = { race: 105, alone: 60 }; // 마지막 종이 울린 뒤 구조선까지 남는 거리(m). 혼자 남으면 겨룰 상대가 없어 짧게 끝낸다.
+const FINAL = { least: 2, most: 4 }; // 마지막 질주에 자리보다 이만큼 더 남기려 한다(명).
+// 자리를 놓친 사람이 달리는 빠르기(m/s)와 뛰어서 떨어지기까지(초), 떨어지는 곳: 얼음 끝에서 past, 길 가운데에서 side 만큼 떨어진 데부터
+// apart 간격으로, 배를 따라 abreast 명씩 많아야 rows 줄(m)
+const MISS = { speed: 18, time: 1.2, past: 9, side: 7.5, apart: 4, abreast: 3, rows: 3 };
 const PARK = { last: 2.8, each: 2.4, least: 3, near: 0.05 }; // 결승선을 넘어 줄지어 서는 자리(m): 꼴찌의 자리, 한 명마다 더 가는 거리, 적어도 비워 두는 자리 수, 다 왔다고 보는 거리(m)
 const LIMP = { slow: 0.3, crowd: 0.2, from: 40, to: 120 }; // 기절한 썰매가 미끄러지는 빠르기(기본 속도의 비율). 붐빌수록 더 미끄러져 뒷길을 덜 막는다.
 const SINK = 8; // 빠진 사람보다 이만큼 앞까지 무너져야 다 가라앉는다(m)
 const BUMP = 45; // 앞 썰매에 닿았을 때 속도가 줄어드는 정도(m/s²)
 const ROW_GAP = 26; // 얼음 수정 줄 사이 거리(m)
-const DUEL = { from: 6, most: 5 }; // 막판 추격이 시작되는 때(종까지 남은 초)와 가장 센 정도(m/s)
+const DUEL = { from: 6, most: 5, past: 0.3 }; // 막판 추격이 시작되는 때(종까지 남은 초), 가장 센 정도(m/s), 탈락선을 이만큼 넘어서려 한다(m)
 const KEEP = { first: 0.45, least: 0.3, most: 0.85 }; // 종 하나에 살아남는 비율. 첫 종이 너무 크면 뒷줄이 따라붙기도 전에 진다.
+// 탈락선이 달리는 모양. beside: 선의 앞뒤로 이만큼의 사람과 빠르기를 맞춘다(명), gain·chase: 놓으려던 자리로 다가가는 정도와 가장 빠른 정도(m/s),
+// ease: 빠르기가 바뀌는 정도, surge: 경고가 시작된 뒤 무리보다 빠르거나 느린 정도(m/s), sparse: 이보다 적게 남으면 surge 를 키운다(명)
+const CUT = { beside: 3, gain: 0.8, chase: 5, ease: 4, surge: { least: -2.2, most: 2.4 }, sparse: 16 };
 const TOSS = { v: 19, end: 2.5, clear: 0.35, gap: 0.6, skin: 0.55, shove: 0.7, shore: 10 }; // 눈덩이에 튕길 때와 내려앉을 때의 속도(m/s), 길을 비키는 시간(초), 눈덩이와 벌리는 틈(m)
 // skin: 눈덩이 겉면에서 썰매 가운데까지(m), shove: 한 스텝에 밀려나는 가장 먼 거리(m)
 // shore: 결승선 앞 이만큼에서 눈덩이가 부서진다(m). 여기서 튕기면 결승선 너머 줄지어 설 자리를 지나친다.
 const SHUFFLE = 10; // 출발한 뒤 줄이 뒤섞이는 시간(초)
 
 export interface Flight {
-  kind: 'whale' | 'ring' | 'toss';
+  kind: 'whale' | 'ring' | 'toss' | 'leap';
   from: number;
   to: number;
   v: number; // 뜰 때의 속도(m/s)
@@ -86,6 +93,7 @@ export interface Runner extends Spot {
   ring: boolean;
   out: number; // 몇 번째 종에 빠졌는지. 0 이면 살아 있다.
   place: number; // 최종 등수. 0 이면 아직 정해지지 않았다.
+  missed: boolean; // 끝까지 살아남았지만 구조선에 자리가 없었는가
 }
 export interface Crystal extends Spot {
   readyAt: number;
@@ -108,39 +116,40 @@ export type GameEvent =
   | { type: 'hit'; by: 'snowball' | 'wall' | 'slip'; runner: number; from: number }
   | { type: 'barge'; runner: number; target: number }
   | { type: 'bell'; bell: number; out: number[]; saved: number[]; cut: number; left: number }
-  | { type: 'finish'; runner: number; place: number };
+  | { type: 'finish'; runner: number; place: number }
+  | { type: 'splash'; runner: number };
 
 const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
 
-// 종마다 남을 인원을 무작위로 정한다. 한두 명만 빠지기도 하고 절반 넘게 쓸려 나가기도 한다.
-export function cutPlan(count: number, seats: number, rng: Rng): number[] {
-  const spare = clamp(count - seats, 0, MAX_BELLS);
-  // 사람이 많은데 종까지 적으면 매번 한계까지 쓸려 나가 오히려 뻔해진다.
-  const bells = spare > 3 ? spare - rng.int(count > 60 ? 2 : 3) : spare;
-  const plan: number[] = [];
-  let n = count;
-  for (let left = bells - 1; left >= 0; left--) {
-    // 남은 종마다 적어도 한 명은 빠질 수 있고, 한 번에 KEEP.least 밑으로 줄지 않고도 자리 수에 닿아야 한다.
-    let most = seats;
-    for (let i = 0; i < left; i++) most /= KEEP.least;
-    n = clamp(
-      Math.round(n * rng.range(n === count ? KEEP.first : KEEP.least, KEEP.most)),
-      seats + left,
-      Math.min(n - 1, Math.floor(most)),
-    );
-    plan.push(n);
-  }
-  return plan;
+// 종이 몇 번 울릴지 정한다. 사람이 많은데 종까지 적으면 매번 한계까지 쓸려 나가 오히려 뻔해진다.
+function countBells(count: number, seats: number, rng: Rng): number {
+  // 종 하나에 두 명꼴은 있어야, 몇 명이 빠질지 달라질 수 있다.
+  const most = clamp(Math.ceil((count - seats) / 2), 1, MAX_BELLS);
+  return most > 3 ? most - rng.int(count > 60 ? 2 : 3) : most;
+}
+
+// 이번 종에 적어도 남겨 둘 인원. 남은 종마다 빠질 사람을 남기고, 넉넉하면 마지막 질주에서 겨룰 사람도 남긴다.
+const reserve = (n: number, seats: number, left: number) => {
+  const spare = seats + left;
+  return Math.max(spare + clamp(n - spare - 3, 0, FINAL.least), Math.ceil(n * KEEP.least));
+};
+
+// 탈락선을 몇 명 뒤에 놓을지 무작위로 정한다. 한두 명만 걸리기도 하고 절반 넘게 걸리기도 한다. left: 이번 종 뒤에 남은 종
+function aimAt(n: number, seats: number, left: number, keep: number, rng: Rng): number {
+  // 마지막 종까지 울려도 자리보다 몇 명 많이 남아, 구조선 앞에서 한 번 더 겨룬다.
+  let most = seats + FINAL.least + rng.int(FINAL.most - FINAL.least + 1);
+  // 한 번에 KEEP.least 밑으로 줄지 않고도 거기에 닿아야 한다.
+  for (let i = 0; i < left; i++) most /= KEEP.least;
+  return clamp(Math.round(n * keep), Math.min(seats + FINAL.least + left, n - 1), Math.min(n - 1, Math.floor(most)));
 }
 
 export interface Sim {
   readonly count: number;
   readonly seats: number;
   readonly road: Road;
+  readonly bells: number; // 종이 모두 몇 번 울리는지
   // 결승선 너머로 비워 두는 얼음(m). 오른 사람이 등수대로 줄지어 선다.
   readonly parking: number;
-  // 종마다 남는 인원
-  readonly plan: readonly number[];
   readonly runners: readonly Runner[];
   // 살아 있는 사람만, 앞선 순서
   order: Runner[];
@@ -152,7 +161,7 @@ export interface Sim {
   bellAt: number; // 다음 종이 울릴 시각. 더 울릴 종이 없으면 Infinity
   // 마지막으로 종이 울린 때와 그때 무너진 자리
   rang: { readonly at: number; readonly cut: number };
-  cut: number; // 지금 종이 울리면 여기 뒤가 무너진다. 탈락할 사람이 없으면 -Infinity
+  cut: number; // 탈락선. 지금 종이 울리면 여기 뒤가 무너진다. 더 울릴 종이 없으면 -Infinity
   front: number; // 얼음이 무너진 곳
   finish: number; // 구조선이 선 곳. 마지막 종이 울리기 전에는 Infinity
   readonly finished: Runner[];
@@ -160,7 +169,7 @@ export interface Sim {
   endedAt: number;
   step(): GameEvent[];
   timeScale(): number;
-  // 다음 종에 살아남는 인원
+  // 탈락선 앞에 있는 인원. 마지막 종이 울린 뒤에는 구조선의 자리 수다.
   keep(): number;
 }
 
@@ -175,7 +184,6 @@ export function createSim({ count, seats, seed }: SimOptions): Sim {
   if (!Number.isInteger(count) || count < minPlayers(seats))
     throw new RangeError(`참가자는 ${minPlayers(seats)}명 이상이어야 해요`);
   const rng = createRng(seed);
-  const plan = cutPlan(count, seats, rng);
   const road = createRoad(count);
   const lanes = Math.max(3, Math.floor((road(0) * 2) / LANE));
   // 사람이 적을수록 세게 따라붙어야 탈락선 싸움이 이어진다.
@@ -223,6 +231,7 @@ export function createSim({ count, seats, seed }: SimOptions): Sim {
       ring: false,
       out: 0,
       place: 0,
+      missed: false,
     };
   });
 
@@ -231,12 +240,16 @@ export function createSim({ count, seats, seed }: SimOptions): Sim {
   let frontTo = 0;
   let frontSpeed = 0;
   let pack = 0; // 무리 전체가 나아간 거리(m)
+  let aim = 0; // 탈락선을 놓을 때 그 앞에 두려는 인원
+  let standing = count; // 지금 탈락선 앞에 있는 인원
+  let cutSpeed = 0;
+  let surge = 0; // 종이 울리기 직전 탈락선이 무리보다 얼마나 빨리 달리는지(m/s)
+  let surgeAt = 0; // surge 를 다시 뽑을 때
   const sim: Sim = {
     count,
     seats,
     road,
     parking: PARK.last + PARK.each * Math.max(PARK.least, seats),
-    plan,
     runners,
     order: [...runners],
     crystals: [],
@@ -244,6 +257,7 @@ export function createSim({ count, seats, seed }: SimOptions): Sim {
     walls: [],
     t: 0,
     bell: 0,
+    bells: countBells(count, seats, rng),
     bellAt: FIRST_BELL,
     rang: { at: -Infinity, cut: 0 },
     cut: -Infinity,
@@ -254,16 +268,48 @@ export function createSim({ count, seats, seed }: SimOptions): Sim {
     endedAt: 0,
     step,
     timeScale,
-    keep: () => plan[sim.bell] ?? sim.order.length,
+    keep: () => Math.min(standing, sim.order.length),
   };
   frontTo = sim.front;
   rank();
+  layCut(KEEP.first);
 
   function rank() {
     sim.order.sort((a, b) => (a.place || UNPLACED) - (b.place || UNPLACED) || b.s - a.s || a.id - b.id);
-    const keep = sim.keep();
-    const [safe, risk] = [sim.order[keep - 1], sim.order[keep]];
-    sim.cut = safe && risk ? (safe.s + risk.s) / 2 : -Infinity;
+  }
+
+  // 앞에서 keep 번째 사람 바로 뒤
+  function behind(keep: number) {
+    const last = sim.order[keep - 1]!.s;
+    return (last + (sim.order[keep]?.s ?? last - ROW)) / 2;
+  }
+
+  // 다음 종에 쓸 탈락선을 새로 놓는다.
+  function layCut(least: number) {
+    aim = aimAt(sim.order.length, seats, sim.bells - sim.bell - 1, rng.range(least, KEEP.most), rng);
+    sim.cut = behind(aim);
+    standing = aim;
+  }
+
+  // 탈락선은 사람을 따라다니지 않고 제 속도로 달린다. 그래서 종이 울리는 순간까지 몇 명이 빠질지 정해지지 않는다.
+  function runCut() {
+    const n = sim.order.length;
+    const beside = sim.order
+      .slice(Math.max(0, standing - CUT.beside), standing + CUT.beside)
+      .filter((r) => !r.air && sim.t >= r.stunUntil);
+    const flow = beside.length ? beside.reduce((sum, r) => sum + r.v, 0) / beside.length : BASE;
+    if (sim.t >= surgeAt) {
+      // 밀려왔다 물러났다 한다. 적게 남으면 서로 멀찍이 떨어져 있어, 선이 더 크게 움직여야 뒤바뀐다.
+      surge = rng.range(CUT.surge.least, CUT.surge.most) * clamp(CUT.sparse / n, 1, 2);
+      surgeAt = sim.t + rng.range(0.5, 1.1);
+    }
+    const drift = sim.bellAt - sim.t < WARN ? surge : clamp((behind(aim) - sim.cut) * CUT.gain, -CUT.chase, CUT.chase);
+    cutSpeed += (flow + drift - cutSpeed) * CUT.ease * DT;
+    const least = reserve(n, seats, sim.bells - sim.bell - 1);
+    // 맨 뒤 한 명은 늘 걸린다. 다만 자리보다 딱 한 명 많으면 놓아주기도 해서, 그 한 자리를 구조선 앞에서 겨룬다.
+    const most = n === seats + 1 ? n : n - 1;
+    sim.cut = clamp(sim.cut + cutSpeed * DT, behind(most), behind(least));
+    standing = clamp(sim.order.filter((r) => r.s >= sim.cut).length, least, most);
   }
 
   function stun(r: Runner, seconds: number): boolean {
@@ -300,7 +346,7 @@ export function createSim({ count, seats, seed }: SimOptions): Sim {
   // 뒤처질수록 따라잡는 액션이, 앞설수록 지키는 액션이 잘 나온다.
   function roll(r: Runner): Action {
     const rel = sim.order.indexOf(r) / Math.max(1, sim.order.length - 1);
-    // 튜브가 너무 많이 풀리면 대신 빠질 사람이 모자라 종을 더 울려야 한다.
+    // 튜브가 너무 많이 풀리면 빠지는 사람이 모자라 종을 더 울려야 한다.
     const spare = sim.order.filter((o) => o.ring).length * 4 < sim.order.length;
     const weights: [Action, number][] = [
       ['whale', 4 + 14 * rel],
@@ -552,10 +598,10 @@ export function createSim({ count, seats, seed }: SimOptions): Sim {
     // 탈락선 뒤에 있으면 종이 울리기 직전에 온 힘을 다한다.
     const toBell = sim.bellAt - t;
     if (toBell < WARN && r.s < sim.cut) target *= 1.09;
-    // 적게 남으면 간격이 벌어져 결과가 미리 보인다. 그래서 바로 앞사람을 종이 울릴 때쯤 따라잡을 만큼 더 달린다.
+    // 적게 남으면 간격이 벌어져 결과가 미리 보인다. 그래서 종이 울릴 때쯤 탈락선을 따라잡을 만큼 더 달린다.
     if (toBell < DUEL.from && r.s < sim.cut) {
       const duel = clamp((16 - sim.order.length) / 8, 0, 1);
-      target += duel * Math.min(DUEL.most, (sim.order[sim.keep() - 1]!.s - r.s) / Math.max(toBell, 0.5));
+      target += duel * Math.min(DUEL.most, (sim.cut + DUEL.past - r.s) / Math.max(toBell, 0.5));
     }
     if (t < r.snowUntil) target *= ACTIONS.blizzard.slow;
     if (dragged.has(r.id)) target *= ACTIONS.hook.drag;
@@ -744,70 +790,94 @@ export function createSim({ count, seats, seed }: SimOptions): Sim {
   function bell() {
     const t = sim.t;
     if (t < sim.bellAt) return;
-    let need = sim.order.length - plan[sim.bell]!;
-    const cut = sim.cut;
-    const doomed = new Set<Runner>();
-    const saved: Runner[] = [];
-    for (const r of sim.order.toReversed()) {
-      if (!need) break;
-      if (r.ring) {
-        saved.push(r);
-        continue;
-      }
-      doomed.add(r);
-      need--;
-    }
-    sim.bell++;
-    // 튜브가 뒤에서부터 구해 주면 그 앞 사람이 대신 빠진다. 무너지는 자리도 그만큼 앞으로 옮긴다.
+    const { cut } = sim;
+    const caught = sim.order.slice(standing);
+    const doomed = new Set(caught.filter((r) => !r.ring));
+    const saved = caught.filter((r) => r.ring);
     const alive = sim.order.filter((r) => !doomed.has(r));
-    const lowest = alive.filter((r) => !saved.includes(r)).at(-1);
-    const highest = sim.order.find((r) => doomed.has(r));
-    let edge = cut;
-    if (highest) edge = lowest && lowest.s > highest.s ? (lowest.s + highest.s) / 2 : highest.s + 0.5;
+    sim.bell++;
     for (const r of doomed) {
       r.out = sim.bell;
       // 날다가 빠지면 날던 기세로 미끄러진다.
       if (r.air) r.v = clamp((r.s - r.ps) / DT, 0, 16);
       r.air = null;
     }
-    sim.order.filter((r) => doomed.has(r)).forEach((r, i) => (r.place = alive.length + i + 1));
+    [...doomed].forEach((r, i) => (r.place = alive.length + i + 1));
     for (const r of saved) {
-      if (doomed.has(r) || r.s >= edge + 2) continue;
       r.ring = false;
       r.stunUntil = r.hookUntil = 0;
-      r.air = takeOff(r, 'ring', edge + 7, ACTIONS.ring.time);
+      r.air = takeOff(r, 'ring', cut + 7, ACTIONS.ring.time);
     }
     sim.order = alive;
-    sim.rang = { at: t, cut: edge };
-    frontTo = Math.max(sim.front, edge);
+    sim.rang = { at: t, cut };
+    frontTo = Math.max(sim.front, cut);
     frontSpeed = Math.max(30, (frontTo - sim.front) / 0.9);
     events.push({
       type: 'bell',
       bell: sim.bell,
       out: [...doomed].map((r) => r.id),
-      saved: saved.filter((r) => !doomed.has(r) && r.air?.kind === 'ring').map((r) => r.id),
-      cut: edge,
+      saved: saved.map((r) => r.id),
+      cut,
       left: alive.length,
     });
-    // 대신 빠질 사람이 없을 만큼 튜브가 많았으면 자리가 맞을 때까지 종을 더 울린다.
-    if (sim.bell === plan.length && alive.length > seats) plan.push(seats);
-    if (sim.bell < plan.length) sim.bellAt = t + BELL_GAP;
-    else {
-      sim.bellAt = Infinity;
-      sim.finish = alive[0]!.s + (alive.length > 1 ? SPRINT.race : SPRINT.alone);
+    if (sim.bell < sim.bells) {
+      sim.bellAt = t + BELL_GAP;
+      layCut(KEEP.least);
+      return;
     }
+    sim.bellAt = Infinity;
+    sim.cut = -Infinity;
+    standing = seats;
+    sim.finish = alive[0]!.s + (alive.length > 1 ? SPRINT.race : SPRINT.alone);
   }
 
   function finishLine() {
+    if (sim.over) return;
     for (const r of sim.order.filter((o) => !o.place && o.s >= sim.finish)) {
+      if (sim.finished.length === seats) break;
       sim.finished.push(r);
       r.place = sim.finished.length;
       events.push({ type: 'finish', runner: r.id, place: r.place });
     }
-    if (!sim.over && sim.finished.length === seats) {
-      sim.over = true;
-      sim.endedAt = sim.t;
+    if (sim.finished.length < seats) return;
+    sim.over = true;
+    sim.endedAt = sim.t;
+    sim.order
+      .filter((r) => !r.place)
+      .forEach((r, i) => {
+        r.place = seats + i + 1;
+        r.missed = true;
+        r.stunUntil = r.hookUntil = 0;
+      });
+  }
+
+  // 구조선에 자리가 없어진 사람은 그대로 달려가 배로 뛰지만, 못 미치고 뱃머리 옆 바다에 떨어진다.
+  function chaseShip(r: Runner) {
+    const shore = sim.finish + sim.parking;
+    if (r.air && r.air.kind !== 'leap') return glide(r, r.air);
+    if (r.air) {
+      const { from, to, lat, aside: push, at, until } = r.air;
+      const p = Math.min(1, (sim.t - at) / (until - at));
+      r.s = from + (to - from) * p;
+      r.lat = lat + push * p;
+      if (p < 1) return;
+      r.air = null;
+      r.v = 0;
+      events.push({ type: 'splash', runner: r.id });
+      return;
     }
+    if (r.s > shore) return;
+    r.v += clamp(MISS.speed - r.v, -16 * DT, 16 * DT);
+    r.s += r.v * DT;
+    if (r.s < sim.finish) return;
+    // 서로 겹치지 않게 저마다 다른 자리에 떨어진다.
+    const i = r.place - seats - 1;
+    const abreast = Math.max(MISS.abreast, Math.ceil((sim.order.length - seats) / MISS.rows));
+    const row = Math.floor(i / abreast);
+    r.air = {
+      ...takeOff(r, 'leap', shore + MISS.past + (i % abreast) * MISS.apart, MISS.time),
+      aside: MISS.side + row * MISS.apart - r.lat,
+    };
   }
 
   function step(): GameEvent[] {
@@ -816,7 +886,8 @@ export function createSim({ count, seats, seed }: SimOptions): Sim {
     for (const r of runners) {
       r.ps = r.s;
       r.pl = r.lat;
-      if (r.place && r.air) glide(r, r.air);
+      if (r.missed) chaseShip(r);
+      else if (r.place && r.air) glide(r, r.air);
       else if (r.out || r.place) {
         // 결승선을 넘으면 저마다 제 등수의 자리에 딱 멎게 속도를 줄인다. 자리가 달라 서로 겹치지 않는다.
         const room = sim.finish + sim.parking - r.place * PARK.each - r.s;
@@ -835,11 +906,12 @@ export function createSim({ count, seats, seed }: SimOptions): Sim {
     hazards();
     pickups(lead);
     rank();
+    if (sim.bellAt < Infinity) runCut();
     bell();
     finishLine();
     rank();
     const last = sim.order.at(-1);
-    if (last && sim.front >= frontTo) {
+    if (last && sim.front >= frontTo && !sim.over) {
       // 빠진 사람이 미끄러져 간 곳까지 마저 무너뜨린다. 살아남은 맨 뒷사람의 발밑은 건드리지 않는다.
       const fallen = runners.reduce((s, r) => (r.out && r.out === sim.bell ? Math.max(s, r.s) : s), -Infinity);
       frontTo = Math.max(sim.front, last.s - 16, Math.min(last.s - 2, fallen + SINK));

@@ -1,4 +1,5 @@
 import { ANIMAL_NAMES } from '@core/animals';
+import type { Runner } from '@core/sim';
 import { type CSSProperties, useEffect, useRef } from 'react';
 import { Portrait } from '@/entities/animal';
 import { cx } from '@/shared/lib/cx';
@@ -13,6 +14,11 @@ interface Props {
   onRematch?: () => void;
   onReplay?: () => void;
 }
+
+const fate = ({ out, missed }: Runner) => {
+  if (out) return `${out}번째 종에서 탈락했어요`;
+  return missed ? '눈앞에서 구조선을 놓쳤어요' : '구조선에 올라탔어요!';
+};
 
 export function Result({ run, onBack, onRematch, onReplay }: Props) {
   const {
@@ -29,7 +35,7 @@ export function Result({ run, onBack, onRematch, onReplay }: Props) {
         {mine && (
           <p className={css.mine}>
             <strong>{mine.place}등</strong>
-            {mine.out ? `${mine.out}번째 종에서 탈락했어요` : '구조선에 올라탔어요!'}
+            {fate(mine)}
           </p>
         )}
         <ol className={css.podium} style={{ '--steps': sim.seats } as CSSProperties}>
@@ -44,12 +50,12 @@ export function Result({ run, onBack, onRematch, onReplay }: Props) {
         <details className={css.all}>
           <summary>전체 순위 {sim.count}명</summary>
           <ol>
-            {ranking.map(({ id, place, out }) => (
+            {ranking.map(({ id, place, out, missed }) => (
               <li key={id} data-mine={id === me}>
                 <b>{place}</b>
                 <i style={{ background: racers[id]!.paint }} />
                 <span>{racers[id]!.name}</span>
-                <small>{out ? `${out}번째 종` : ANIMAL_NAMES[racers[id]!.animal]}</small>
+                <small>{out ? `${out}번째 종` : missed ? '배를 놓침' : ANIMAL_NAMES[racers[id]!.animal]}</small>
               </li>
             ))}
           </ol>

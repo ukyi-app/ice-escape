@@ -3,12 +3,13 @@ import type { Flight, Runner } from '@core/sim';
 import * as THREE from 'three';
 import { type Course, type Ship, sunk, WATER } from '@/entities/arctic';
 import type { RaceRun } from '../model/race-run';
+import { rideOf } from '../model/ride';
 import type { Effects } from './effects';
 import { arc, clamp01, damp } from './math';
 
 const SIZE = 0.9;
 const WHALE_NEAR = 8; // 카메라에서 이보다 가까운 고래는 화면을 통째로 가려서 그리지 않는다(m).
-const LIFT = { whale: 7.4, ring: 5.2, toss: 2.8 }; // 가장 높이 떴을 때의 높이(m)
+const LIFT = { whale: 7.4, ring: 5.2, toss: 2.8, leap: 4.6 }; // 가장 높이 떴을 때의 높이(m)
 const WHALE = { deep: 2.4, back: 1.05, tilt: 0.62 }; // 솟을 때의 깊이(m), 등의 높이(m), 고개를 드는 각도
 const DIVE = { time: 0.75, speed: 8, sink: 5 }; // 사람을 내려 준 고래가 얼음 밑으로 사라지는 시간(초)과 속도(m/s)
 const SHOVE = { time: 0.7, yaw: 0.42, roll: 0.5, high: 0.16, nose: 0.13 }; // 밀려난 썰매가 휘청이는 시간(초)·각도·높이(m), 들이받는 쪽이 숙이는 각도
@@ -16,6 +17,8 @@ const BOUNCE = { time: 0.45, high: 0.3 }; // 내려앉은 썰매가 한 번 튀�
 const FALL = 22; // 공중에서 빠진 사람이 떨어지는 가속도(m/s²)
 const PLUNGE = 0.45; // 발밑이 꺼진 사람이 물에 잠기기까지 걸리는 가장 짧은 시간(초)
 const THROW = 0.16; // 갈고리가 앞사람에게 닿기까지(초)
+// 배를 놓친 사람: 물속에 잠겼다 떠오르는 시간(초)과 깊이(m), 물 위에서 발밑의 높이(m), 튜브를 탄 채 도는 빠르기(라디안/초)
+const AFLOAT = { dunk: 0.9, deep: 2.2, ring: -0.45, whale: 0.5, spin: 0.5 };
 const BOARDING = { wait: 0.6, each: 0.22, time: 0.9 }; // 구조선에 차례로 올라타는 박자(초)
 
 export interface Frame {
@@ -84,6 +87,7 @@ export function createRunnerPlacer({ run, course, ship, fx, spots, matrices }: W
     const kind = flying.get(id);
     flying.delete(id);
     touchedAt[id] = clock;
+    if (kind === 'leap') return;
     if (kind === 'whale') {
       dive(id, x, -WHALE.deep, z, heading);
       fx.shard(spot.set(x, 0.1, z), 14, 5);
@@ -92,12 +96,15 @@ export function createRunnerPlacer({ run, course, ship, fx, spots, matrices }: W
   }
 
   function drawWhale(id: number, x: number, y: number, z: number, heading: number, pitch: number, frame: Frame) {
-    const { eye, dt, followed } = frame;
+    const { eye, followed } = frame;
     pose.position.set(x, y, z);
     pose.rotation.set(0, heading, pitch, 'YZX');
     pose.scale.setScalar(1);
     pose.updateMatrix();
     if (id === followed || pose.position.distanceTo(eye) > WHALE_NEAR) fx.pools.whales.add(pose.matrix);
+  }
+
+  function spray(x: number, y: number, z: number, dt: number) {
     if (Math.random() < dt * 60) fx.puff(spot.set(x, y, z), 1, { spread: 1.6, size: 0.6, fall: 9, up: 1 });
   }
 
@@ -114,6 +121,7 @@ export function createRunnerPlacer({ run, course, ship, fx, spots, matrices }: W
       at.z -= Math.sin(heading) * DIVE.speed * frame.dt;
       at.y -= DIVE.sink * frame.dt;
       drawWhale(id, at.x, at.y, at.z, heading, -WHALE.tilt - down.age * 0.3, frame);
+      spray(at.x, at.y, at.z, frame.dt);
     }
   }
 
@@ -169,8 +177,14 @@ export function createRunnerPlacer({ run, course, ship, fx, spots, matrices }: W
         const y = arc(k) * LIFT.whale - WHALE.deep;
         const nose = Math.cos(k * Math.PI) * WHALE.tilt;
         drawWhale(id, x, y, z, heading, nose, frame);
+        spray(x, y, z, dt);
         lift[id] = Math.max(liftedFrom[id]! * (1 - k), softMax(0, y + WHALE.back, 1.3));
         pitch = nose * level;
+      } else if (kind === 'leap') {
+        // 배에 닿으려고 버둥거리다가 물까지 떨어진다.
+        lift[id] = arc(k) * LIFT.leap + WATER * k ** 3;
+        pitch = 0.5 - k * 1.5 + Math.sin(t * 24 + id) * 0.16;
+        roll += Math.sin(t * 19 + id * 2) * 0.35 * level;
       } else {
         lift[id] = liftedFrom[id]! * (1 - k) + arc(k) * LIFT[kind];
         pitch = (0.5 - k) * 1.1 * level;
@@ -202,7 +216,7 @@ export function createRunnerPlacer({ run, course, ship, fx, spots, matrices }: W
         wet.add(id);
         fx.puff(spot.set(x, WATER, z), 14, { spread: 0.7, up: 5, side: 1.7, size: 0.6, fall: 10, life: 0.9 });
       }
-    } else if (doneAt >= 0 && r.place) {
+    } else if (doneAt >= 0 && r.place && !r.missed) {
       const since = clock - doneAt - BOARDING.wait - r.place * BOARDING.each;
       const step = clamp01(since / BOARDING.time);
       const k = step * step * (3 - 2 * step);
@@ -212,13 +226,26 @@ export function createRunnerPlacer({ run, course, ship, fx, spots, matrices }: W
       roll = pitch = 0;
     }
 
+    const wetFor = clock - touchedAt[id]!;
+    const ride = r.missed && !r.air && s > sim.finish + sim.parking ? rideOf(r) : null;
+    if (ride) {
+      const bob = Math.sin(clock * 1.9 + id);
+      at.y = WATER + AFLOAT[ride] + bob * 0.12 - arc(clamp01(wetFor / AFLOAT.dunk)) * AFLOAT.deep;
+      yaw =
+        heading + (ride === 'ring' ? Math.sin(clock * AFLOAT.spin + id) * Math.PI : Math.sin(clock * 0.6 + id) * 0.3);
+      roll = bob * 0.09;
+      pitch = Math.cos(clock * 1.6 + id) * 0.08;
+      if (ride === 'whale') drawWhale(id, x, at.y - WHALE.back, z, yaw, pitch, frame);
+    }
+
     pose.position.copy(at);
     pose.rotation.set(roll, yaw, pitch, 'YZX');
     pose.scale.setScalar(SIZE);
     pose.updateMatrix();
     matrices[id]!.copy(pose.matrix);
     const rescued = r.air?.kind === 'ring' ? Math.min(1, (t - r.air.at) / 0.18) : 0;
-    if (r.ring || rescued) {
+    // 튜브는 물속에 잠긴 사이에 끼고 나온다.
+    if (r.ring || rescued || (ride === 'ring' && wetFor > AFLOAT.dunk / 2)) {
       pose.position.y += 0.95;
       pose.scale.setScalar(1 + rescued * 0.3);
       pose.updateMatrix();

@@ -3,8 +3,8 @@ import type { Runner, Sim } from '@core/sim';
 import type { RacePlan } from '@/entities/race';
 
 const TOP = 3; // 순위판 맨 위에 늘 보여 주는 인원
-const NEAR = 3; // 탈락선 위아래로 보여 주는 인원
-const ALL = 9; // 탈락선이 없을 때 보여 주는 인원
+const NEAR = 3; // 선 위아래로 보여 주는 인원
+const ALL = 9; // 선이 없을 때 보여 주는 인원
 
 export interface BoardRow {
   id: number;
@@ -16,7 +16,7 @@ export interface BoardRow {
 }
 
 export interface Mine {
-  state: 'safe' | 'risk' | 'out' | 'rescued';
+  state: 'safe' | 'risk' | 'out' | 'rescued' | 'missed';
   rank: number;
   gap: number | null;
 }
@@ -28,8 +28,9 @@ export interface Hud {
   heat: number;
   // 앞선 순서대로 살아 있는 사람의 번호
   order: number[];
-  // 다음 종에 살아남는 인원. order 의 길이와 같으면 탈락선이 없다.
+  // 선보다 앞선 인원. 종이 남았으면 탈락선, 마지막 종 뒤에는 구조선의 자리가 그 선이다. order 의 길이와 같으면 선이 없다.
   keep: number;
+  line: string;
   board: (BoardRow | 'line')[];
   mine: Mine | null;
   // 출발한 뒤 화면에서 흐른 시간(초)
@@ -69,7 +70,7 @@ function readClock(sim: Sim): Pick<Hud, 'label' | 'number' | 'heat'> {
 
 function readMine(sim: Sim, r: Runner): Mine {
   if (r.out) return { state: 'out', rank: r.place, gap: null };
-  if (r.place) return { state: 'rescued', rank: r.place, gap: null };
+  if (r.place) return { state: r.missed ? 'missed' : 'rescued', rank: r.place, gap: null };
   const at = sim.order.indexOf(r);
   return { state: at >= sim.keep() ? 'risk' : 'safe', rank: at + 1, gap: gapOf(sim, r) };
 }
@@ -80,6 +81,7 @@ export function readHud(sim: Sim, { me }: RacePlan, at: number, finished: boolea
     ...readClock(sim),
     order: sim.order.map((r) => r.id),
     keep: sim.keep(),
+    line: sim.finish < Infinity ? `구조선 자리 ${sim.seats}개` : '탈락선',
     board: readBoard(sim),
     mine: mine ? readMine(sim, mine) : null,
     at,

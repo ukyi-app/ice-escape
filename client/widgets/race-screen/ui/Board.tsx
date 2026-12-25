@@ -6,14 +6,14 @@ import css from './Board.module.css';
 
 // 순위판. 이름을 누르면 그 사람을 따라간다.
 export function Board({ run }: { run: RaceRun }) {
-  const { board } = useStore(run.hud);
+  const { board, line } = useStore(run.hud);
   const { racers } = run.plan;
   return (
     <ol className={css.board} aria-label="순위">
       {board.map((row) =>
         row === 'line' ? (
           <li key="line" className={css.line}>
-            탈락선
+            {line}
           </li>
         ) : (
           <li key={row.id}>

@@ -2,12 +2,13 @@ import { WARN } from '@core/rules';
 import type { Sim } from '@core/sim';
 import * as THREE from 'three';
 import type { Course, Ship } from '@/entities/arctic';
+import { ceremony } from '../model/ceremony';
 import type { RaceRun } from '../model/race-run';
 import { clamp01, damp, smooth } from './math';
 import { POSTER } from './poster-size';
 
 const COLLAPSE = 2.2; // 종이 울린 뒤 무너지는 자리를 비추는 시간(초)
-const BOARD = { hold: 2.1, move: 1.1 }; // 배에 오르는 모습을 옆에서 비추는 시간과 갑판으로 다가가는 시간(초)
+const TO_DECK = 1.1; // 배에 오르는 모습을 옆에서 비추다가 갑판으로 다가가는 시간(초)
 const PORTRAIT = 1.35; // 세로 화면에서 좌우가 잘리지 않게 시야각을 넓히는 배수
 
 const WIDEST = POSTER.wide.width / POSTER.wide.height;
@@ -96,14 +97,17 @@ export function createCameraDirector({ run, course, ship, half }: World) {
       return { name: 'count', key: 'count', fov: 48 };
     }
     if (phase === 'done') {
-      const since = clock - doneAt - BOARD.hold;
-      const near = smooth(since / BOARD.move);
+      const since = clock - doneAt - ceremony(sim).hold;
+      const near = smooth(since / TO_DECK);
       const around = 0.55 + Math.sin(Math.max(0, since) * 0.22) * 0.5;
       const tall = aspect < 1;
       const more = Math.max(0, sim.seats - 3);
       const back = tall ? 15 + more * 2.5 : 12.5 + more;
-      put(wantEye, sim.finish + sim.parking + 1, tall ? 44 : 27, tall ? 15 : 12);
-      put(wantLook, sim.finish + sim.parking + 1, 0, 2.5);
+      // 배를 놓친 사람이 있으면 배 옆 바다까지 담는다.
+      const missed = sim.order.length > sim.seats;
+      const beside = sim.finish + sim.parking + (missed ? (tall ? 10 : 6) : 1);
+      put(wantEye, beside, tall ? 44 : 27, tall ? 15 : 12);
+      put(wantLook, beside, missed ? 4 : 0, missed ? 0.5 : 2.5);
       // 시상대 아래쪽을 바라봐, 화면 아래에 뜨는 결과 창 위로 뽑힌 사람이 다 보이게 한다.
       wantLook.lerp(ship.group.localToWorld(spot.set(3.4, tall ? 4.4 : 2.7, 0)), near);
       wantEye.lerp(ship.group.localToWorld(spot.set(4 + Math.cos(around) * back, 7.6, Math.sin(around) * back)), near);
@@ -145,7 +149,7 @@ export function createCameraDirector({ run, course, ship, half }: World) {
       put(wantLook, s + 12, 0, 1.6);
       return { name: 'final', key: 'final', fov: 48 };
     }
-    if (sim.plan.length && (view === 'cut' || toBell < WARN || sinceBell < COLLAPSE)) {
+    if (view === 'cut' || toBell < WARN || sinceBell < COLLAPSE) {
       // 뒤를 돌아보며 탈락선을 잡는다. 종이 울린 뒤에는 무너지는 자리에 머문다.
       const falling = sinceBell < COLLAPSE;
       const s = track(falling ? sim.rang.cut + sinceBell * 3.4 : (cut ?? last), falling ? 5 : 7, 'cut');

@@ -112,7 +112,7 @@ export function createStage(run: RaceRun, shadow: number): Stage {
   function nightfall() {
     const { sim } = crew;
     if (run.phase() === 'idle' || run.phase() === 'count') return 0;
-    return sim.plan.length ? Math.min(1, sim.bell / sim.plan.length) : 1;
+    return sim.bell / sim.bells;
   }
 
   return {

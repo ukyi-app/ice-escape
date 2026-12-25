@@ -4,13 +4,13 @@ import type { RacePlan } from '@/entities/race';
 import { setScene, setTension } from '@/features/game-sound';
 import { createStore, type Store } from '@/shared/lib/store';
 import { whenIdle } from '@/shared/lib/when-idle';
+import { ceremony } from './ceremony';
 import { type Cheers, createCheers } from './cheers';
 import { type Commentary, createCommentary } from './commentary';
 import { type Hud, readHud } from './hud';
 import { type Reel, readReel, readSome } from './reel';
 
 const COUNTDOWN = 3;
-const RESULT_DELAY = 3.4; // 순위가 정해지고 결과가 뜨기까지(초)
 const HUD_EVERY = 0.1;
 const CATCH_UP = 30; // 한 프레임에 이보다 많이 진행했으면 따라잡는 중으로 본다(스텝)
 const REWIND_EVERY = 120; // 막대를 끄는 동안 되감는 간격(ms)
@@ -57,8 +57,7 @@ export interface RaceRun {
 export function createRaceRun(plan: RacePlan, idle: boolean): RaceRun {
   const { racers, seed, seats, live, me } = plan;
   const options = { count: racers.length, seats, seed };
-  const tape = { ...options, tail: RESULT_DELAY + 0.1 };
-  const reel = plan.replay ? readReel(tape) : null;
+  const reel = plan.replay ? readReel(options) : null;
   const fresh: GameEvent[] = [];
   let sim: Sim;
   let playback: Playback;
@@ -104,7 +103,7 @@ export function createRaceRun(plan: RacePlan, idle: boolean): RaceRun {
     if (now === 'idle') setScene('calm');
     else if (now === 'done') setScene('party');
     else if (sim.finish < Infinity) setScene('final', 1);
-    else setScene('race', sim.plan.length ? sim.bell / sim.plan.length : 0);
+    else setScene('race', sim.bell / sim.bells);
     setTension(now === 'run' ? sim.bellAt - sim.t : Infinity);
   }
 
@@ -178,10 +177,10 @@ export function createRaceRun(plan: RacePlan, idle: boolean): RaceRun {
         if (sim.over && !wasOver) commentary.crown();
       }
       // 결과 창에서 다시 보기를 누를 때 기다리지 않게 미리 읽어 둔다.
-      if (sim.over && !wasOver && !plan.phone) whenIdle([() => readSome(tape)]);
+      if (sim.over && !wasOver && !plan.phone) whenIdle([() => readSome(options)]);
 
       sinceHud += dt;
-      const finished = sim.over && sim.t - sim.endedAt > RESULT_DELAY;
+      const finished = sim.over && sim.t - sim.endedAt > ceremony(sim).result;
       if (sinceHud < HUD_EVERY && finished === hud.get().finished) return;
       sinceHud = 0;
       hud.set(readHud(sim, plan, elapsed, finished));
