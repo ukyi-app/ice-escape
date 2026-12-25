@@ -16,6 +16,7 @@ bun run dev      # 화면(5280)과 API(5281)를 함께 켠다. 저장하면 새�
 bun run format   # 코드 모양을 맞춘다(oxfmt)
 bun run check    # 타입 검사, 린트, 코드 모양, 테스트
 bun run balance  # 규칙을 고친 뒤, 끝까지 긴장되는지와 출발 줄이 공평한지 수백 판을 돌려 잰다
+bun run fonts    # 화면 문구에 새 글자가 들어간 뒤 작은 글꼴을 다시 만든다. 빠뜨리면 bun run check 가 실패한다. uv 가 있어야 한다
 bun run models   # 동물이나 썰매의 모양을 고친 뒤 모델 파일을 다시 굽는다. 빠뜨리면 bun run check 가 실패한다
 bun run poster   # 첫 장면의 카메라, 동물, 빙하를 고친 뒤 표지 그림을 다시 찍는다. Chrome 이 있어야 한다
 ```

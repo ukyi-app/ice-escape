@@ -20,13 +20,11 @@
   --pop: 130ms;
   --panel: 260ms;
   --enter: 620ms;
-  --poster: 'Black Han Sans', 'Pretendard Variable', sans-serif;
+  --body: 'Pretendard Screen', 'Pretendard Variable', system-ui, sans-serif;
+  --poster: 'Black Han Sans Screen', 'Black Han Sans', var(--body);
   color-scheme: dark;
   color: var(--ice);
-  font:
-    500 15px/1.5 'Pretendard Variable',
-    system-ui,
-    sans-serif;
+  font: 500 15px/1.5 var(--body);
 }
 @media (min-width: 1800px) and (min-height: 900px) {
   :root {

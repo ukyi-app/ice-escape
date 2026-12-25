@@ -18,6 +18,7 @@
     "format": "oxfmt",
     "check": "tsc && oxlint && oxfmt --check && bun test",
     "balance": "bun scripts/balance.ts",
+    "fonts": "bun scripts/fonts.ts",
     "models": "bun scripts/models.ts",
     "poster": "bun scripts/poster.ts"
   },

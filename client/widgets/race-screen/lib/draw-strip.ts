@@ -36,7 +36,7 @@ export function drawStrip(canvas: HTMLCanvasElement, { racers, order, keep, slot
   });
   if (step >= NAMED) {
     const size = Math.min(17, height * 0.52);
-    pen.font = `800 ${size}px 'Pretendard Variable', system-ui, sans-serif`;
+    pen.font = `800 ${size}px ${getComputedStyle(canvas).getPropertyValue('--body')}`;
     pen.textAlign = 'center';
     pen.textBaseline = 'middle';
     pen.lineJoin = 'round';
