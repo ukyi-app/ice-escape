@@ -7,7 +7,7 @@ bun install      # 처음 한 번. 이때만 인터넷이 필요하다
 bun run dev      # http://localhost:5280 에 연다. 같은 네트워크의 폰과 Tailscale 에서도 열린다
 ```
 
-글꼴과 3D 라이브러리가 모두 묶음에 들어 있어, 설치한 뒤에는 인터넷 없이 공유기만으로 돌아간다. 동물, 배경음악, 효과음은 모두 코드로 만들어 낸다. 그림 파일은 로고와 파비콘의 펭귄, 첫 장면을 찍어 둔 표지뿐이고 음원 파일은 없다.
+글꼴과 3D 라이브러리가 모두 묶음에 들어 있어, 설치한 뒤에는 인터넷 없이 공유기만으로 돌아간다. 동물, 배경음악, 효과음은 모두 코드로 만들어 낸다. 그림 파일은 로고와 파비콘의 펭귄, 첫 장면을 찍어 둔 표지뿐이고 음원 파일은 없다. 동물과 썰매는 빚는 데 오래 걸려서 미리 빚은 모델 파일(`models.bin`)을 저장소에 둔다.
 
 ## 개발
 
@@ -16,6 +16,8 @@ bun run dev      # 화면(5280)과 API(5281)를 함께 켠다. 저장하면 새�
 bun run format   # 코드 모양을 맞춘다(oxfmt)
 bun run check    # 타입 검사, 린트, 코드 모양, 테스트
 bun run balance  # 규칙을 고친 뒤, 끝까지 긴장되는지와 출발 줄이 공평한지 수백 판을 돌려 잰다
+bun run fonts    # 화면 문구에 새 글자가 들어간 뒤 작은 글꼴을 다시 만든다. 빠뜨리면 bun run check 가 실패한다. uv 가 있어야 한다
+bun run models   # 동물이나 썰매의 모양을 고친 뒤 모델 파일을 다시 굽는다. 빠뜨리면 bun run check 가 실패한다
 bun run poster   # 첫 장면의 카메라, 동물, 빙하를 고친 뒤 표지 그림을 다시 찍는다. Chrome 이 있어야 한다
 ```
 
@@ -76,7 +78,7 @@ docker compose up --build    # 배포되는 이미지를 http://127.0.0.1:8080 �
 
 - `app/` → `pages/` → `widgets/` → `features/` → `entities/` → `shared/`
 - 경기 화면은 `widgets/race-screen/` 이다. 경기 진행은 `model/`, 카메라와 효과는 `lib/`, 순위판과 단추는 `ui/` 에 있다.
-- 동물 모양은 `entities/animal/model/shapes.ts` 에 덩어리의 위치와 크기로 적는다. `shared/lib/three/sculpt.ts` 가 이것을 이음매 없는 한 몸으로 빚는다.
+- 동물 모양은 `entities/animal/model/shapes.ts` 에 덩어리의 위치와 크기로 적는다. `shared/lib/three/sculpt.ts` 가 이것을 이음매 없는 한 몸으로 빚고, `scripts/models.ts` 가 거리마다 쓸 가벼운 모양과 그림자용 모양까지 줄여 파일로 굽는다. 화면은 이 파일만 받아 쓴다.
 
 이 경계들은 `.oxlintrc.json` 의 레이어별 규칙이 검사한다. 어기면 `bun run lint` 가 실패한다.
 

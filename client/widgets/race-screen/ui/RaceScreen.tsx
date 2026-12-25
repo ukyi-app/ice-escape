@@ -8,11 +8,12 @@ import type { RaceViewProps } from './RaceView';
 
 // 3D 코드는 따로 받는다. 첫 화면의 글과 단추가 그만큼 빨리 뜬다.
 const RaceView = lazy(async () => {
-  const [view, { shapeAhead }] = await Promise.all([import('./RaceView'), import('../lib/shape-ahead')]);
-  const stop = shapeAhead();
-  // 3D 화면을 처음 만드는 동안은 다른 움직임이 끊긴다. 첫 화면이 다 떠오른 뒤에 그린다.
-  await entered;
-  stop();
+  const [view] = await Promise.all([
+    import('./RaceView'),
+    import('../lib/models').then(({ loadModels }) => loadModels()),
+    // 3D 화면을 처음 만드는 동안은 다른 움직임이 끊긴다. 첫 화면이 다 떠오른 뒤에 그린다.
+    entered,
+  ]);
   return view;
 });
 

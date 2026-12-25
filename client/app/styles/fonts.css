@@ -1,0 +1,19 @@
+/* 화면 문구에 나오는 글자만 담은 작은 글꼴(bun run fonts). 사람 이름처럼 여기에 없는 글자는 아래의 전체 글꼴에서 찾는다. */
+@font-face {
+  font-family: 'Black Han Sans Screen';
+  font-display: swap;
+  src: url('../fonts/poster.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Pretendard Screen';
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('../fonts/body.woff2') format('woff2');
+}
+/* 전체 글꼴은 들어 있는 글자의 범위를 적어 둔다. 적지 않으면 👏 같은 글자를 찾느라 쓸데없이 받는다. */
+@font-face {
+  font-family: 'Black Han Sans';
+  font-display: swap;
+  src: url('@fontsource/black-han-sans/files/black-han-sans-korean-400-normal.woff2') format('woff2');
+  unicode-range: U+20-7E, U+3131-3163, U+AC00-D7A3;
+}
