@@ -1,4 +1,4 @@
-// 소리는 모두 그 자리에서 만들어 낸다. 음원 파일이 없다.
+// 효과음과 축제 곡은 음원 파일 없이 여기서 그때그때 만든다.
 export interface Tone {
   type?: OscillatorType;
   from: number; // 처음 음높이(Hz)

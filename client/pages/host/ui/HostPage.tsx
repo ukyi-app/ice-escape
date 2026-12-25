@@ -1,7 +1,6 @@
-import { randomSeed } from '@core/rng';
 import { fitSeats } from '@core/rules';
 import { useEffect, useState } from 'react';
-import { localPlan, type Looks, type RacePlan, replayOf } from '@/entities/race';
+import { localPlan, type Looks, nextSeed, type RacePlan, replayOf } from '@/entities/race';
 import { createHostSession } from '@/features/host-room';
 import { SeatPicker, useSeats } from '@/features/pick-seats';
 import { useStore } from '@/shared/lib/store';
@@ -53,8 +52,8 @@ export function HostPage() {
     setProblem(message);
   };
   const rematch = () => {
-    if (room.plan) void session.startRace({ seed: randomSeed(), seats: fitSeats(seats, room.players.length) });
-    else if (local) start(local.names, local.looks, randomSeed());
+    if (room.plan) void session.startRace({ seed: nextSeed(), seats: fitSeats(seats, room.players.length) });
+    else if (local) start(local.names, local.looks, nextSeed());
   };
   const watchAgain = () => race && setReplay({ of: race.id, plan: replayOf(race) });
 

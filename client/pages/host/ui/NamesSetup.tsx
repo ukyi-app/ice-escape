@@ -1,8 +1,8 @@
-import { randomSeed, seedFrom } from '@core/rng';
+import { seedFrom } from '@core/rng';
 import { FEWEST } from '@core/rules';
 import { type ReactNode, useState } from 'react';
 import { ActionGuide } from '@/entities/action';
-import type { Looks } from '@/entities/race';
+import { type Looks, nextSeed } from '@/entities/race';
 import { useLooks, Wardrobe } from '@/features/dress-up';
 import { NamesEditor, useNames } from '@/features/edit-names';
 import { StartButton } from '@/shared/ui/button';
@@ -29,7 +29,7 @@ export function NamesSetup({ note, tabs, picker, onNote, onStart }: Props) {
   const start = () => {
     if (names.length < FEWEST) return onNote(`참가자를 ${FEWEST}명 이상 적어 주세요.`);
     onNote('');
-    onStart(names, looks, seed.trim() ? seedFrom(seed) : randomSeed());
+    onStart(names, looks, seed.trim() ? seedFrom(seed) : nextSeed());
   };
   return (
     <>

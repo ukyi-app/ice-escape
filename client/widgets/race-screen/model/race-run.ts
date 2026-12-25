@@ -1,6 +1,6 @@
 import { createPlayback, type Playback } from '@core/playback';
 import { createSim, DT, type GameEvent, type Sim } from '@core/sim';
-import type { RacePlan } from '@/entities/race';
+import { type RacePlan, tuneOf } from '@/entities/race';
 import { setScene, setTension } from '@/features/game-sound';
 import { createStore, type Store } from '@/shared/lib/store';
 import { whenIdle } from '@/shared/lib/when-idle';
@@ -102,8 +102,8 @@ export function createRaceRun(plan: RacePlan, idle: boolean): RaceRun {
   function setMusic() {
     const now = phase();
     if (now === 'idle' || now === 'done') setScene('calm');
-    else if (sim.finish < Infinity) setScene('final', 1);
-    else setScene('race', sim.plan.length ? sim.bell / sim.plan.length : 0);
+    else if (sim.finish < Infinity) setScene('final', 1, tuneOf(seed));
+    else setScene('race', sim.plan.length ? sim.bell / sim.plan.length : 0, tuneOf(seed));
     setTension(now === 'run' ? sim.bellAt - sim.t : Infinity);
   }
 
