@@ -3,13 +3,9 @@
 // Chrome 이 있어야 한다. 표준 위치에 없으면 BUN_CHROME_PATH 로 알려 준다.
 import type { Camera, Mesh, MeshBasicMaterial, Object3D, WebGLRenderer } from 'three';
 import { build, preview } from 'vite';
+import { POSTER } from '../client/widgets/race-screen/lib/poster-size';
 
 const OUT = new URL('../client/widgets/race-screen/assets/', import.meta.url).pathname;
-// 3D 는 창의 높이에 맞춰 그려지므로 가로만 넉넉하면 어떤 창에도 맞는다. 세로 화면은 시야각이 달라 따로 찍는다.
-const SHOTS = [
-  { name: 'wide', width: 2560, height: 1080 },
-  { name: 'tall', width: 1198, height: 1200 },
-];
 const QUALITY = 0.8;
 
 declare global {
@@ -116,7 +112,7 @@ async function shoot(width: number, height: number, quality: number) {
 await build({ logLevel: 'warn' });
 const server = await preview({ preview: { port: 0 }, logLevel: 'warn' });
 const [address] = server.resolvedUrls!.local;
-for (const { name, width, height } of SHOTS) {
+for (const [name, { width, height }] of Object.entries(POSTER)) {
   await using view = new Bun.WebView({
     width,
     height,

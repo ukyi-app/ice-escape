@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useState } from 'react';
+import { type CSSProperties, type RefObject, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import tallHerd from '../assets/tall-herd.webp';
 import tallIce from '../assets/tall-ice.webp';
@@ -7,6 +7,7 @@ import wideHerd from '../assets/wide-herd.webp';
 import wideIce from '../assets/wide-ice.webp';
 import wideSea from '../assets/wide-sea.webp';
 import { cx } from '@/shared/lib/cx';
+import { POSTER } from '../lib/poster-size';
 import css from './Poster.module.css';
 
 const LAYERS = [
@@ -14,6 +15,8 @@ const LAYERS = [
   { wide: wideIce, tall: tallIce, className: css.ice },
   { wide: wideHerd, tall: tallHerd, className: css.herd },
 ];
+
+const FLAT = { '--flat': POSTER.wide.height / POSTER.wide.width } as CSSProperties;
 
 // 3D 로 그린 첫 장면을 미리 찍어 둔 그림. 3D 를 준비하는 동안 첫 화면의 단추들과 함께 바로 보인다.
 // 겹겹이 나뉘어 있어 얼음이 떠오르고 썰매가 미끄러져 온다. 장면을 고치면 `bun run poster` 로 다시 찍는다.
@@ -32,7 +35,7 @@ export function Poster({ ref, leaving }: { ref: RefObject<HTMLDivElement | null>
     return () => void (waiting = false);
   }, [ref, leaving]);
   return (
-    <div className={cx(css.poster, loaded && css.loaded)} ref={ref} aria-hidden="true">
+    <div className={cx(css.poster, loaded && css.loaded)} style={FLAT} ref={ref} aria-hidden="true">
       {LAYERS.map(({ wide, tall, className }) => (
         <picture key={wide}>
           <source media="(max-aspect-ratio: 1)" srcSet={tall} />

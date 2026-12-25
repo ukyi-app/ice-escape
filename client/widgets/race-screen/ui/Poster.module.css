@@ -1,11 +1,13 @@
 .poster {
   /* 출발선 뒤로 뻗은 길이 멀리 모이는 점. 여기서부터 커지면 그 길을 달려오는 것처럼 보인다. */
-  --far: calc(50% - 23vh) 27.2%;
+  --far: calc(50% - var(--size) * 0.23) calc(50% - var(--size) * 0.228);
+  /* 그림의 높이. 그림보다 납작한 창에서는 가로에 맞추느라 창보다 높아진다. */
+  --size: max(100vh, var(--flat) * 100vw);
   position: absolute;
   inset: 0;
   overflow: hidden;
 }
-/* 3D 는 화면 높이에 맞춰 그려지고 좌우만 넓어진다. 그림도 똑같이 가운데를 두고 좌우가 잘린다. */
+/* 가운데를 두고 넘치는 쪽이 잘린다. 3D 카메라도 똑같이 맞춘다(camera-director 의 fit). */
 .poster img {
   position: absolute;
   inset: 0;

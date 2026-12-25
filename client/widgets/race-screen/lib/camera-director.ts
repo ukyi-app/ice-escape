@@ -4,10 +4,13 @@ import * as THREE from 'three';
 import type { Course, Ship } from '@/entities/arctic';
 import type { RaceRun } from '../model/race-run';
 import { clamp01, damp, smooth } from './math';
+import { POSTER } from './poster-size';
 
 const COLLAPSE = 2.2; // 종이 울린 뒤 무너지는 자리를 비추는 시간(초)
 const BOARD = { hold: 2.1, move: 1.1 }; // 배에 오르는 모습을 옆에서 비추는 시간과 갑판으로 다가가는 시간(초)
 const PORTRAIT = 1.35; // 세로 화면에서 좌우가 잘리지 않게 시야각을 넓히는 배수
+
+const WIDEST = POSTER.wide.width / POSTER.wide.height;
 
 export type Shot = 'idle' | 'count' | 'done' | 'follow' | 'all' | 'lead' | 'goal' | 'final' | 'cut' | 'chase';
 
@@ -27,6 +30,14 @@ interface World {
   half: (s: number) => number;
 }
 
+// 화면에 맞춘 시야각. 첫 화면은 표지 그림과 겹치므로, 그림보다 납작한 창에서는 그림처럼 가로에 맞추고 위아래를 자른다.
+function fit(name: Shot, fov: number, aspect: number) {
+  if (aspect <= 1) return fov * PORTRAIT;
+  if (name !== 'idle' || aspect <= WIDEST) return fov;
+  const { degToRad, radToDeg } = THREE.MathUtils;
+  return 2 * radToDeg(Math.atan((Math.tan(degToRad(fov / 2)) * WIDEST) / aspect));
+}
+
 // 사람이 많을수록(0~1) 카메라를 높인다.
 export const crowd = (sim: Sim) => clamp01((sim.order.length - 30) / 60);
 
@@ -38,6 +49,7 @@ export function createCameraDirector({ run, course, ship, half }: World) {
   const wantEye = new THREE.Vector3();
   const wantLook = new THREE.Vector3();
   const spot = new THREE.Vector3();
+  let lens = 0; // 화면에 맞추기 전의 시야각
   let shot: Shot | null = null;
   let target = ''; // 같은 장면이라도 비추는 사람이 바뀌면 새로 잡는다.
   let anchor = 0;
@@ -171,8 +183,9 @@ export function createCameraDirector({ run, course, ship, half }: World) {
         camera.position.z += Math.sin(clock * 67 + 2) * power;
       }
       camera.lookAt(look);
-      const wide = camera.aspect < 1 ? fov * PORTRAIT : fov;
-      camera.fov = jump ? wide : camera.fov + (wide - camera.fov) * damp(5, dt);
+      lens = jump ? fov : lens + (fov - lens) * damp(5, dt);
+      // 창 크기가 바뀌면 바로 맞춘다. 표지 그림이 보이는 동안은 dt 가 0 이라 서서히 맞추면 그대로 멈춘다.
+      camera.fov = fit(name, lens, camera.aspect);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
     },
