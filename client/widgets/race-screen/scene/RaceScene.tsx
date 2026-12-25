@@ -8,10 +8,11 @@ import { createStage } from '../lib/stage';
 import { createTagPlacer } from '../lib/tag-placer';
 import type { RaceRun } from '../model/race-run';
 import { FIRST, MAX_DT } from './frame';
-import { SlowGuard } from './SlowGuard';
-import { Trial } from './Trial';
+import { Stopwatch } from './Stopwatch';
 
 const SHADOW = { host: 2048, phone: 1024 };
+const TRIAL = 6; // 그림 뒤에서 알맞은 해상도를 찾을 때 한 번에 재는 프레임 수
+const WATCH = 60; // 달리는 동안 한 번에 재는 프레임 수. 잠깐 버벅인 것으로는 낮추지 않는다.
 const WAKE = 1.2; // 표지 그림이 걷힌 뒤 멈춰 있던 장면이 제 빠르기로 움직이기까지(초)
 
 interface Props {
@@ -20,7 +21,8 @@ interface Props {
   cheers: RefObject<HTMLDivElement | null>;
   // 표지 그림이 아직 보이는가. 그동안 기다리는 장면은 그림과 똑같은 모습으로 멈춰서 준비한다.
   covered: boolean;
-  onSlow: () => void;
+  // 한 프레임이 걸리는 시간(초)을 알린다. 해상도를 바꿨으니 다시 재라면 true 를 돌려준다.
+  onTimed: (time: number) => boolean;
   // 이제 보여 줘도 된다.
   onReady: () => void;
 }
@@ -31,7 +33,7 @@ export function SharedShapes() {
   return null;
 }
 
-export function RaceScene({ run, tags, cheers, covered, onSlow, onReady }: Props) {
+export function RaceScene({ run, tags, cheers, covered, onTimed, onReady }: Props) {
   const { phone } = run.plan;
   const stage = useMemo(() => createStage(run, phone ? SHADOW.phone : SHADOW.host), [run, phone]);
   const placeTags = useMemo(() => createTagPlacer(run, stage), [run, stage]);
@@ -47,6 +49,7 @@ export function RaceScene({ run, tags, cheers, covered, onSlow, onReady }: Props
   }, [idle, stage, gl, scene, camera]);
   useEffect(() => stage.dispose, [stage]);
   const [prepared, setPrepared] = useState(false);
+  const [tried, setTried] = useState(false);
   useEffect(() => {
     if (!idle) {
       onReady();
@@ -56,7 +59,7 @@ export function RaceScene({ run, tags, cheers, covered, onSlow, onReady }: Props
     let live = true;
     const compiled = gl.compileAsync(scene, camera);
     const stop = whenIdle([
-      // 셰이더를 만드는 동안은 프레임이 느리다. 다 만들기 전에 Trial 이 재면 해상도를 괜히 낮춘다.
+      // 셰이더를 만드는 동안은 프레임이 느리다. 다 만들기 전에 재면 해상도를 괜히 낮춘다.
       () => void compiled.then(() => live && setPrepared(true)),
     ]);
     return () => {
@@ -89,12 +92,19 @@ export function RaceScene({ run, tags, cheers, covered, onSlow, onReady }: Props
     if (tags.current) placeTags(tags.current, camera, size);
     if (cheers.current) placeCheers(cheers.current, camera, size);
   });
+  // 해상도를 바꾸는 순간의 멈칫거림이 보이지 않게, 표지 그림 뒤에서 미리 맞춘다.
+  const tryOut = (time: number) => {
+    if (onTimed(time)) return;
+    setTried(true);
+    onReady();
+  };
   return (
     <>
       <primitive object={stage.group} />
       <primitive object={stage.fog} attach="fog" />
       <Herd racers={run.plan.racers} matrices={stage.matrices} sun={stage.sun} />
-      {still ? prepared && <Trial onSlow={onSlow} onReady={onReady} /> : <SlowGuard onSlow={onSlow} />}
+      {!still && <Stopwatch key="watch" frames={WATCH} onTimed={onTimed} />}
+      {still && prepared && !tried && <Stopwatch key="trial" frames={TRIAL} onTimed={tryOut} />}
     </>
   );
 }
