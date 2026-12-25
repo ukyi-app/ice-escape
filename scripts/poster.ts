@@ -3,10 +3,16 @@
 // Chrome 이 있어야 한다. 표준 위치에 없으면 BUN_CHROME_PATH 로 알려 준다.
 import type { Camera, Mesh, MeshBasicMaterial, Object3D, WebGLRenderer } from 'three';
 import { build, preview } from 'vite';
-import { POSTER } from '../client/widgets/race-screen/lib/poster-size';
+import { LARGE, POSTER } from '../client/widgets/race-screen/lib/poster-size';
 
 const OUT = new URL('../client/widgets/race-screen/assets/', import.meta.url).pathname;
-const QUALITY = 0.8;
+// scale: 그림의 크기, view: 찍는 창의 크기. 모두 POSTER 에 곱한다.
+// 3D 는 창이 클수록 동물을 정교한 모양으로 그린다(herd-batches). 큰 그림에도 큰 화면에서 보일 모양이 찍히게 창을 키운다.
+// 큰 그림은 촘촘하게 보이므로 조금 더 압축해도 티가 나지 않는다.
+const SIZES = [
+  { suffix: '', scale: 1, view: 1, quality: 0.8 },
+  { suffix: '-large', scale: LARGE, view: 1.25, quality: 0.7 },
+];
 
 declare global {
   var seen: { gl?: WebGLRenderer; scene?: Object3D };
@@ -38,8 +44,9 @@ async function shoot(width: number, height: number, quality: number) {
       done(eye);
     };
   });
-  gl.setPixelRatio(2);
-  gl.setSize(width, height, false);
+  // 두 배로 크게 그린 다음 줄여서 찍는다.
+  gl.setPixelRatio((2 * width) / innerWidth);
+  gl.setSize(innerWidth, innerHeight, false);
 
   const stage = scene.getObjectByName('stage')!;
   const isMesh = (o: Object3D): o is Mesh => 'isMesh' in o;
@@ -117,7 +124,9 @@ async function shoot(width: number, height: number, quality: number) {
 await build({ logLevel: 'warn' });
 const server = await preview({ preview: { port: 0 }, logLevel: 'warn' });
 const [address] = server.resolvedUrls!.local;
-for (const [name, { width, height }] of Object.entries(POSTER)) {
+const shots = Object.entries(POSTER).flatMap(([name, page]) => SIZES.map((size) => ({ name, page, ...size })));
+for (const { name, page, suffix, scale, view: zoom, quality } of shots) {
+  const [width, height] = [Math.round(page.width * zoom), Math.round(page.height * zoom)];
   await using view = new Bun.WebView({
     width,
     height,
@@ -128,11 +137,14 @@ for (const [name, { width, height }] of Object.entries(POSTER)) {
   await view.cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   await view.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `(${watch.toString()})()` });
   await view.navigate(address!);
-  const layers = await view.evaluate<Record<string, string>>(`(${shoot.toString()})(${width}, ${height}, ${QUALITY})`);
+  const layers = await view.evaluate<Record<string, string>>(
+    `(${shoot.toString()})(${page.width * scale}, ${page.height * scale}, ${quality})`,
+  );
   for (const [layer, data] of Object.entries(layers)) {
     const bytes = Uint8Array.fromBase64(data);
-    await Bun.write(`${OUT}${name}-${layer}.webp`, bytes);
-    console.log(`${name}-${layer}.webp`, Math.round(bytes.length / 1024) + 'kB');
+    const file = `${name}-${layer}${suffix}.webp`;
+    await Bun.write(OUT + file, bytes);
+    console.log(file, Math.round(bytes.length / 1024) + 'kB');
   }
 }
 await server.close();
