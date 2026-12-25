@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type * as THREE from 'three';
-import { Herd, openStudio, portrait, releaseShapes, shapeJobs } from '@/entities/animal';
+import { Herd, openStudio, portrait, releaseShapes } from '@/entities/animal';
 import { whenIdle } from '@/shared/lib/when-idle';
 import { createCheerPlacer } from '../lib/cheer-placer';
 import { createStage } from '../lib/stage';
@@ -52,11 +52,10 @@ export function RaceScene({ run, tags, cheers, covered, onSlow, onReady }: Props
       onReady();
       return;
     }
-    // 기다리는 동안 경기에 쓸 셰이더와 도형을 만들어 두면 경기가 바로 열린다.
+    // 기다리는 동안 경기에 쓸 셰이더를 만들어 두면 경기가 바로 열린다.
     let live = true;
     const compiled = gl.compileAsync(scene, camera);
     const stop = whenIdle([
-      ...shapeJobs('light'),
       // 셰이더를 만드는 동안은 프레임이 느리다. 다 만들기 전에 Trial 이 재면 해상도를 괜히 낮춘다.
       () => void compiled.then(() => live && setPrepared(true)),
     ]);
@@ -94,7 +93,7 @@ export function RaceScene({ run, tags, cheers, covered, onSlow, onReady }: Props
     <>
       <primitive object={stage.group} />
       <primitive object={stage.fog} attach="fog" />
-      <Herd racers={run.plan.racers} matrices={stage.matrices} light={phone} />
+      <Herd racers={run.plan.racers} matrices={stage.matrices} sun={stage.sun} />
       {still ? prepared && <Trial onSlow={onSlow} onReady={onReady} /> : <SlowGuard onSlow={onSlow} />}
     </>
   );

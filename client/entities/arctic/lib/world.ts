@@ -212,6 +212,7 @@ void main(){ vec3 v=normalize(cameraPosition-vW); float far=length(cameraPositio
   return {
     group,
     fog,
+    sun,
     // night: 0(새벽)~1(오로라가 뜬 밤)
     update(dt: number, focus: THREE.Vector3, eye: THREE.Vector3, nightTo: number, time: number) {
       night += (nightTo - night) * Math.min(1, dt * 0.7);

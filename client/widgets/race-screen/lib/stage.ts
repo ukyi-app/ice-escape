@@ -19,6 +19,7 @@ const SHIP = { gap: 17, from: 120, time: 4.5 }; // 비워 둔 얼음 끝에서 �
 export interface Stage {
   readonly group: THREE.Group;
   readonly fog: THREE.Fog | THREE.FogExp2;
+  readonly sun: THREE.DirectionalLight;
   readonly spots: readonly THREE.Vector3[];
   readonly matrices: readonly THREE.Matrix4[];
   shot: () => Shot | null;
@@ -120,6 +121,7 @@ export function createStage(run: RaceRun, shadow: number): Stage {
   return {
     group,
     fog: world.fog,
+    sun: world.sun,
     spots,
     matrices,
     shot: () => crew.director.shot(),
