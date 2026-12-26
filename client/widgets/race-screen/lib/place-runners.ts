@@ -7,7 +7,7 @@ import type { Effects } from './effects';
 import { arc, clamp01, damp } from './math';
 
 const SIZE = 0.9;
-const WHALE_NEAR = 8; // 카메라에서 이보다 가까운 고래는 화면을 통째로 가려서 그리지 않는다(m).
+const NEAR = { runner: 4, whale: 8 }; // 카메라에서 이보다 가까우면 화면을 통째로 가려서 그리지 않는다(m).
 const LIFT = { whale: 7.4, ring: 5.2, toss: 2.8 }; // 가장 높이 떴을 때의 높이(m)
 const WHALE = { deep: 2.4, back: 1.05, tilt: 0.62 }; // 솟을 때의 깊이(m), 등의 높이(m), 고개를 드는 각도
 const DIVE = { time: 0.75, speed: 8, sink: 5 }; // 사람을 내려 준 고래가 얼음 밑으로 사라지는 시간(초)과 속도(m/s)
@@ -95,7 +95,7 @@ export function createRunnerPlacer({ run, course, ship, fx, spots, matrices }: W
     pose.rotation.set(0, heading, pitch, 'YZX');
     pose.scale.setScalar(1);
     pose.updateMatrix();
-    if (id === followed || pose.position.distanceTo(eye) > WHALE_NEAR) fx.pools.whales.add(pose.matrix);
+    if (id === followed || pose.position.distanceTo(eye) > NEAR.whale) fx.pools.whales.add(pose.matrix);
     if (Math.random() < dt * 60) fx.puff(spot.set(x, y, z), 1, { spread: 1.6, size: 0.6, fall: 9, up: 1 });
   }
 
@@ -116,7 +116,7 @@ export function createRunnerPlacer({ run, course, ship, fx, spots, matrices }: W
   }
 
   function place(r: Runner, t: number, blend: number, frame: Frame) {
-    const { clock, dt, front } = frame;
+    const { clock, dt, eye, front } = frame;
     const { id } = r;
     const s = r.ps + (r.s - r.ps) * blend;
     const p = course.sample(s, r.pl + (r.lat - r.pl) * blend);
@@ -218,9 +218,11 @@ export function createRunnerPlacer({ run, course, ship, fx, spots, matrices }: W
 
     pose.position.copy(at);
     pose.rotation.set(roll, yaw, pitch, 'YZX');
-    pose.scale.setScalar(SIZE);
+    const covering = pose.position.distanceTo(eye) < NEAR.runner;
+    pose.scale.setScalar(covering ? 0 : SIZE);
     pose.updateMatrix();
     matrices[id]!.copy(pose.matrix);
+    if (covering) return;
     const rescued = r.air?.kind === 'ring' ? Math.min(1, (t - r.air.at) / 0.18) : 0;
     if (r.ring || rescued) {
       pose.position.y += 0.95;

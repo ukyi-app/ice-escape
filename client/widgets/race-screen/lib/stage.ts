@@ -140,6 +140,8 @@ export function createStage(run: RaceRun, shadow: number): Stage {
       ice.uniforms.uFront.value = sim.front;
       drawCut(dt);
       bringShip(dt);
+      // 물체를 놓을 때 카메라를 가리는 것을 뺀다. 장면이 바뀐 프레임에도 맞게 카메라부터 옮긴다.
+      director.aim(camera, { dt, clock, cut, doneAt });
       const view = run.view();
       const followed = typeof view === 'object' ? view.follow : -1;
       const frame = { clock, dt, eye: camera.position, followed, front: sim.front };
@@ -147,7 +149,6 @@ export function createStage(run: RaceRun, shadow: number): Stage {
       placeThings(frame);
       fx.resize(height);
       fx.update(dt);
-      director.aim(camera, { dt, clock, cut, doneAt });
       // 건너뛰면 하늘도 그때의 밤으로 바로 바꾼다.
       world.update(jumped ? Infinity : dt, director.look, camera.position, nightfall(), clock);
     },
