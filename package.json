@@ -20,7 +20,8 @@
     "balance": "bun scripts/balance.ts",
     "fonts": "bun scripts/fonts.ts",
     "models": "bun scripts/models.ts",
-    "poster": "bun scripts/poster.ts"
+    "poster": "bun scripts/poster.ts",
+    "og": "bun scripts/og.ts"
   },
   "dependencies": {
     "@elysiajs/eden": "1.4.9",

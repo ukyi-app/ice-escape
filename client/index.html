@@ -6,6 +6,15 @@
     <meta name="theme-color" content="#4f9bd6" />
     <title>빙하 탈출</title>
     <meta name="description" content="종이 울릴 때마다 뒤처진 무리가 바다에 빠지는 3D 탈락 레이스." />
+    <!-- 메신저에 주소를 붙였을 때 뜨는 미리보기. 그림은 도메인까지 적어야 어디서나 뜬다. `bun run og` 가 이 크기로 찍는다.
+         og:url 은 적지 않는다. 적으면 방 초대 주소(?room=)를 공유해도 첫 화면 주소로 바꿔 여는 곳이 있다. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="빙하 탈출" />
+    <meta property="og:description" content="종이 울릴 때마다 뒤처진 무리가 바다에 빠지는 3D 탈락 레이스." />
+    <meta property="og:image" content="https://ice-escape.ukyi.app/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/png" href="./favicon.png" />
     <!-- 첫 화면의 표지 그림(Poster.tsx). 스크립트가 불러 줄 때까지 기다리지 않고 함께 받는다.
          세로 화면은 대개 방에 들어온 폰이고, 그 화면에는 표지가 없어서 미리 받지 않는다. -->
