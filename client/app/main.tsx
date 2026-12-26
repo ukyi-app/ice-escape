@@ -3,9 +3,12 @@ import './styles/global.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { liftVeil } from '@/shared/lib/entrance';
+import { hideRingWhilePointing } from '@/shared/lib/focus-ring';
 import { App } from './App';
 
 const LONGEST_WAIT = 1000; // 글꼴과 그림이 이보다 늦으면 기다리지 않고 보여 준다(ms).
+
+hideRingWhilePointing(document.documentElement);
 
 const root = document.getElementById('root')!;
 createRoot(root).render(

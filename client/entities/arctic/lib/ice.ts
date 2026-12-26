@@ -13,6 +13,25 @@ const smooth = (k: number) => {
 // 셰이더와 같은 식이다. 얼음 위의 사람도 얼음과 함께 가라앉는다.
 export const sunk = (front: number, s: number) => smooth((front - s) / BAND);
 
+interface Spot {
+  s: number;
+  lat: number;
+}
+interface Plate {
+  ring: Spot[];
+  mid: Spot;
+  // 바닥에서 mid 와 ring 이 놓이는 자리. rim 은 옆 판과 틈이 생기게 조금 안으로 들인다.
+  m: THREE.Vector3;
+  rim: THREE.Vector3[];
+}
+
+// 가운데에서 둘레의 모든 변이 바로 보이는가
+const opens = (m: THREE.Vector3, rim: THREE.Vector3[]) =>
+  rim.every((p, i) => {
+    const q = rim[(i + 1) % rim.length]!;
+    return (p.z - m.z) * (q.x - m.x) - (p.x - m.x) * (q.z - m.z) > 0;
+  });
+
 export type Ice = ReturnType<typeof createIce>;
 // half: 그 거리에서 길 가운데부터 얼음 가장자리까지의 폭(m)
 export function createIce(course: Course, seed: number, half: (s: number) => number) {
@@ -44,7 +63,7 @@ export function createIce(course: Course, seed: number, half: (s: number) => num
   const side = new THREE.Color('#4fb3d4'),
     deep = new THREE.Color('#1b6f93');
   const SEG = Math.min(10, Math.max(6, Math.round(half(0) / 1.7))); // 가로로 나누는 얼음판의 최대 수
-  const line = (s: number) =>
+  const line = (s: number): Spot[] =>
     Array.from({ length: SEG + 1 }, (_, j) => {
       const rim = j === 0 || j === SEG;
       return {
@@ -52,9 +71,27 @@ export function createIce(course: Course, seed: number, half: (s: number) => num
         lat: (j / SEG - 0.5) * 2 * half(s) + (rim ? Math.sign(j - 1) * rng.range(-0.3, 1.3) : rng.range(-0.8, 0.8)),
       };
     });
-  const world = (p: { s: number; lat: number }, y = 0) => {
+  const world = (p: Spot, y = 0) => {
     const w = course.sample(p.s, p.lat);
     return new THREE.Vector3(w.x, y, w.z);
+  };
+
+  // 앞뒤 두 금 사이의 a 번째부터 b 번째까지를 얼음판으로 나눈다. 판의 윗면은 가운데에서 둘레로 부채처럼 편다.
+  // 움푹한 판은 그 일부가 뒤집혀 옆 판과 같은 높이에서 겹치고, 두 면이 번갈아 보이며 깜빡인다. 그런 판은 제대로 펴질 때까지 둘로 가른다.
+  const carve = (back: Spot[], front: Spot[], a: number, b: number): Plate[] => {
+    const ring = [...back.slice(a, b + 1), ...front.slice(a, b + 1).toReversed()];
+    const mid = {
+      s: ring.reduce((t, p) => t + p.s, 0) / ring.length,
+      lat: ring.reduce((t, p) => t + p.lat, 0) / ring.length,
+    };
+    const m = world(mid);
+    const rim = ring.map((p) => {
+      const v = world(p);
+      return v.lerp(m, 0.05 / Math.max(0.6, v.distanceTo(m)) + 0.006);
+    });
+    if (b - a === 1 || opens(m, rim)) return [{ ring, mid, m, rim }];
+    const middle = (a + b) >> 1;
+    return [...carve(back, front, a, middle), ...carve(back, front, middle, b)];
   };
 
   let s = -BEFORE + 4;
@@ -63,20 +100,9 @@ export function createIce(course: Course, seed: number, half: (s: number) => num
     const next = s + rng.range(4.2, 7.6);
     const front = line(next);
     const cuts = [0, ...Array.from({ length: SEG - 1 }, (_, i) => i + 1).filter(() => rng.next() < 0.42), SEG];
-    for (let c = 0; c < cuts.length - 1; c++) {
-      const [a, b] = [cuts[c]!, cuts[c + 1]!];
-      const ring = [...back.slice(a, b + 1), ...front.slice(a, b + 1).toReversed()];
-      const mid = {
-        s: ring.reduce((t, p) => t + p.s, 0) / ring.length,
-        lat: ring.reduce((t, p) => t + p.lat, 0) / ring.length,
-      };
+    for (const { ring, mid, m, rim } of cuts.slice(1).flatMap((b, i) => carve(back, front, cuts[i]!, b))) {
       const rand = rng.next();
-      const m = world(mid);
       const top = new THREE.Color().setHSL(0.545, 0.35, 0.86 + rand * 0.07);
-      const rim = ring.map((p) => {
-        const v = world(p);
-        return v.lerp(m, 0.05 / Math.max(0.6, v.distanceTo(m)) + 0.006);
-      });
       for (let i = 0; i < ring.length; i++) {
         const j = (i + 1) % ring.length;
         const [p, q] = [rim[i]!, rim[j]!];

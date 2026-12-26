@@ -58,7 +58,7 @@
 }
 .field:focus-within {
   border-color: #1c6c98;
-  outline: 3px solid var(--focus);
+  outline: var(--ring) solid var(--focus);
   outline-offset: 1px;
 }
 .field textarea {
